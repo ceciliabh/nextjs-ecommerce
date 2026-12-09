@@ -1,47 +1,13 @@
-import { products } from "@/src/lib/products";
+import Link from "next/link";
+import { ArrowLeft, Leaf, MapPin } from "lucide-react";
+import Navbar from "@/src/components/Navbar";
 import AddToCartButton from "@/src/components/AddToCartButton";
+import { getBranch, getProduct } from "@/src/lib/products";
 
-interface Props {
-  params: Promise<{
-    id: string;
-  }>;
-}
-
-export default async function ProductDetail({ params }: Props) {
+export default async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  const product = products.find((p) => p.id === Number(id));
-
-  if (!product) {
-    return <div className="py-20 text-center">Product not found</div>;
-  }
-
-  return (
-    <div className="max-w-4xl mx-auto py-12">
-      <div className="grid md:grid-cols-2 gap-10">
-
-        {/* Image */}
-        <div className="aspect-square bg-gray-100 rounded-2xl flex items-center justify-center text-6xl">
-          {product.image}
-        </div>
-
-        {/* Info */}
-        <div>
-          <h1 className="text-2xl font-bold">
-            {product.name}
-          </h1>
-
-          <p className="text-cyan-500 text-xl font-semibold mt-4">
-            ${product.price}
-          </p>
-
-          <p className="text-gray-500 mt-6 leading-relaxed">
-            {product.description}
-          </p>
-
-          <AddToCartButton product={product} />
-        </div>
-      </div>
-    </div>
-  );
+  const product = getProduct(id);
+  if (!product) return <main className="not-found page-wrap"><Leaf size={28} /><h1>Este producto ya no está en el mercado</h1><Link href="/">Volver a elegir sucursal</Link></main>;
+  const branch = getBranch(product.branchId)!;
+  return <div className="storefront"><Navbar branch={branch} /><main className="product-detail page-wrap"><Link href={`/tienda/${branch.id}`} className="back-link"><ArrowLeft size={17} /> Volver a {branch.shortName}</Link><div className="detail-grid"><div className="detail-photo" style={{ backgroundImage: `url("${product.image}")` }} role="img" aria-label={product.name}>{product.badge && <span className="product-badge">{product.badge}</span>}</div><div className="detail-copy"><span className="eyebrow"><MapPin size={15} /> {branch.shortName}</span><h1>{product.name}</h1><p className="detail-unit">Precio por {product.unit}</p><div className="detail-price">${product.price.toFixed(2)}{product.previousPrice && <del>${product.previousPrice.toFixed(2)}</del>}</div><p className="detail-description">{product.description}</p><AddToCartButton product={product} /><p className="detail-note"><Leaf size={16} /> Seleccionado fresco en {branch.shortName}</p></div></div></main></div>;
 }
