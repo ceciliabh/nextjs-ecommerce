@@ -80,7 +80,7 @@ export const branches: Branch[] = [
 export const products: Product[] = [
   { id: "a-mango", branchId: "sucursal-a", name: "Mango ataúlfo", price: 48, unit: "kg", description: "Mango dulce y aromático, listo para disfrutar.", image: photo("photo-1553279768-865429fa0078"), category: "frutas", badge: "De temporada" },
   { id: "a-fresa", branchId: "sucursal-a", name: "Fresa seleccionada", price: 52, unit: "charola · 500 g", description: "Fresas frescas, firmes y llenas de sabor.", image: photo("photo-1464965911861-746a04b4bca6"), category: "frutas", badge: "Favorita" },
-  { id: "a-aguacate", branchId: "sucursal-a", name: "Aguacate Hass", price: 72, unit: "kg", description: "En su punto para guacamole, tostadas y ensaladas.", image: photo("photo-1523049673857-eb18f1d7b578"), category: "verduras", badge: "Buen precio" },
+  { id: "a-aguacate", branchId: "sucursal-a", name: "Aguacate Hass", price: 72, unit: "kg", description: "En su punto para guacamole, tostadas y ensaladas.", image: photo("photo-1523049673857-eb18f1d7b578"), category: "verduras" },
   { id: "a-jitomate", branchId: "sucursal-a", name: "Jitomate saladet", price: 28, unit: "kg", description: "Jitomate rojo y jugoso para cocinar todos los días.", image: photo("photo-1546094096-0df4bcaaa337"), category: "verduras" },
   { id: "a-espinaca", branchId: "sucursal-a", name: "Espinaca baby", price: 24, unit: "manojo", description: "Hojas tiernas, lavadas y listas para tu ensalada.", image: photo("photo-1576045057995-568f588f82fb"), category: "verduras" },
   { id: "a-pollo", branchId: "sucursal-a", name: "Pechuga de pollo", price: 149, unit: "kg", description: "Pechuga fresca, limpia y sin piel.", image: photo("photo-1604503468506-a8da13d82791"), category: "polleria", badge: "Fresco del día" },

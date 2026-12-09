@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { CalendarClock, CirclePlus, Eye, Pause, Play, Search, Tag, Trash2, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { CirclePlus, Eye, Pause, Play, Search, Tag, Trash2, X } from "lucide-react";
 import type { BranchId, Product, StoreCategory } from "@/src/lib/products";
 import {
   getPromotionParticipants,
@@ -82,17 +82,15 @@ export default function AdminPromotionsManager({ branchId, products, categories,
   const [detail, setDetail] = useState<Promotion | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Promotion | null>(null);
 
-  const branchPromotions = useMemo(() => promotions.filter((item) => item.branchId === branchId), [promotions, branchId]);
+  const branchPromotions = promotions.filter((item) => item.branchId === branchId);
   const now = new Date();
-  const list = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("es-MX");
-    return branchPromotions.filter((promotion) => {
-      const status = getPromotionStatus(promotion, now);
-      const participants = getPromotionParticipants(promotion, products, categories).join(" ").toLocaleLowerCase("es-MX");
-      const matchesSearch = !query || promotion.name.toLocaleLowerCase("es-MX").includes(query) || participants.includes(query);
-      return matchesSearch && (statusFilter === "all" || status === statusFilter) && (typeFilter === "all" || promotion.type === typeFilter);
-    }).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-  }, [branchPromotions, search, statusFilter, typeFilter, products, categories, now]);
+  const query = search.trim().toLocaleLowerCase("es-MX");
+  const list = branchPromotions.filter((promotion) => {
+    const status = getPromotionStatus(promotion, now);
+    const participants = getPromotionParticipants(promotion, products, categories).join(" ").toLocaleLowerCase("es-MX");
+    const matchesSearch = !query || promotion.name.toLocaleLowerCase("es-MX").includes(query) || participants.includes(query);
+    return matchesSearch && (statusFilter === "all" || status === statusFilter) && (typeFilter === "all" || promotion.type === typeFilter);
+  }).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
   const statusCounts = {
     active: branchPromotions.filter((item) => getPromotionStatus(item, now) === "active").length,
     scheduled: branchPromotions.filter((item) => getPromotionStatus(item, now) === "scheduled").length,
@@ -152,12 +150,20 @@ export default function AdminPromotionsManager({ branchId, products, categories,
     }
     if (["percentage", "volume", "coupon"].includes(draft.type) && (!Number.isFinite(value) || value <= 0 || value > 100)) { setFormError("El porcentaje debe ser mayor que cero y no superar 100."); return; }
     if (["fixed", "special_price", "bundle"].includes(draft.type) && (!Number.isFinite(value) || value <= 0)) { setFormError("Ingresa un valor mayor que cero para esta promoción."); return; }
-    if (["two_for_one", "volume", "bundle"].includes(draft.type) && (!Number.isInteger(minimumQuantity) || (minimumQuantity ?? 0) < 2)) { setFormError("La cantidad mínima debe ser un número entero de al menos 2."); return; }
+    if (["two_for_one", "volume", "bundle"].includes(draft.type) && (!Number.isInteger(minimumQuantity) || (minimumQuantity ?? 0) < 2)) { setFormError("La cantidad mínima debe ser un número entero de al menos 2."); return; }    if (draft.type === "special_price") {
+      const eligibleProducts = products.filter((product) => draft.productIds.includes(product.id) || draft.categoryIds.includes(product.category));
+      if (!eligibleProducts.some((product) => value < product.price)) { setFormError("El precio especial debe ser menor que el precio regular de algún producto participante."); return; }
+    }
     if (!Number.isFinite(minimumPurchase) || minimumPurchase < 0) { setFormError("La compra mínima no puede ser negativa."); return; }
     if (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) { setFormError("El límite de usos debe ser un entero mayor que cero."); return; }
     if (usagePerCustomer !== null && (!Number.isInteger(usagePerCustomer) || usagePerCustomer < 1)) { setFormError("El límite por cliente debe ser un entero mayor que cero."); return; }
+    if (usageLimit !== null && usagePerCustomer !== null && usagePerCustomer > usageLimit) { setFormError("El límite por cliente no puede superar el límite total de usos."); return; }
     if (draft.type === "coupon" && !/^[A-Z0-9-]{4,24}$/.test(couponCode ?? "")) { setFormError("El código debe tener de 4 a 24 caracteres: letras, números o guiones."); return; }
     if (draft.type === "bundle" && draft.productIds.length < 2) { setFormError("Selecciona al menos dos productos para formar el combo."); return; }
+    if (draft.type === "bundle") {
+      const selectedRegularTotal = products.filter((product) => draft.productIds.includes(product.id)).reduce((sum, product) => sum + product.price, 0);
+      if (value >= selectedRegularTotal) { setFormError("El precio del combo debe ser menor que el precio regular de sus productos."); return; }
+    }
     if (draft.type === "two_for_one" && draft.productIds.length === 0) { setFormError("Selecciona el producto que participa en el 2x1."); return; }
     if (draft.type === "coupon" && branchPromotions.some((item) => item.id !== editing?.id && item.type === "coupon" && item.couponCode?.toUpperCase() === couponCode)) { setFormError("Ese código ya se usa en otra promoción de esta sucursal."); return; }
 
@@ -188,7 +194,7 @@ export default function AdminPromotionsManager({ branchId, products, categories,
 
   const toggleStatus = (promotion: Promotion) => {
     const status = getPromotionStatus(promotion, new Date());
-    if (status === "active") onSave({ ...promotion, status: "paused" });
+    if (promotion.status === "active" || promotion.status === "scheduled") onSave({ ...promotion, status: "paused" });
     else if (status !== "finished") onSave({ ...promotion, status: "active" });
   };
 
@@ -200,7 +206,7 @@ export default function AdminPromotionsManager({ branchId, products, categories,
       <div className="catalog-table-scroll"><table className="catalog-table promo-table"><thead><tr><th>Promoción</th><th>Tipo</th><th>Participantes</th><th>Vigencia</th><th>Usos</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{list.map((promotion) => {
         const status = getPromotionStatus(promotion, now);
         const participants = getPromotionParticipants(promotion, products, categories);
-        return <tr key={promotion.id}><td><div className="promo-name-cell">{promotion.image ? <span className="promo-thumb" style={{ backgroundImage: "url(\"" + promotion.image + "\")" }} /> : <span className="promo-thumb promo-thumb-empty"><Tag size={15} /></span>}<span><strong>{promotion.name}</strong><small>{promotion.description}</small></span></div></td><td><span className="promo-type-label">{promotionTypeLabels[promotion.type]}</span>{["percentage", "fixed", "special_price", "volume", "coupon", "bundle"].includes(promotion.type) && <small className="promo-value-caption">{promotion.type === "percentage" || promotion.type === "volume" || promotion.type === "coupon" ? promotion.value + "%" : money(promotion.value)}</small>}</td><td><span className="promo-participant-copy">{participants.length ? participants.slice(0, 2).join(", ") : "Sin participantes"}{participants.length > 2 ? " +" + (participants.length - 2) : ""}</span></td><td><span className="promo-date-cell">{dateTime(promotion.startsAt)}</span><small className="promo-date-end">hasta {dateTime(promotion.endsAt)}</small></td><td><span className="promo-uses">{promotion.uses}{promotion.usageLimit === null ? "" : " / " + promotion.usageLimit}</span></td><td><span className={"promo-status-pill " + status}>{promotionStatusLabels[status]}</span></td><td><div className="catalog-row-actions promo-actions"><button type="button" onClick={() => setDetail(promotion)} aria-label={"Consultar " + promotion.name}><Eye size={15} /></button><button type="button" onClick={() => openEdit(promotion)} aria-label={"Editar " + promotion.name}><Tag size={14} /></button><button type="button" disabled={status === "finished"} onClick={() => toggleStatus(promotion)} aria-label={(status === "active" ? "Pausar " : "Activar ") + promotion.name}>{status === "active" ? <Pause size={14} /> : <Play size={14} />}</button><button className="is-danger" type="button" onClick={() => setDeleteTarget(promotion)} aria-label={"Eliminar " + promotion.name}><Trash2 size={14} /></button></div></td></tr>;
+        return <tr key={promotion.id}><td><div className="promo-name-cell">{promotion.image ? <span className="promo-thumb" style={{ backgroundImage: "url(\"" + promotion.image + "\")" }} /> : <span className="promo-thumb promo-thumb-empty"><Tag size={15} /></span>}<span><strong>{promotion.name}</strong><small>{promotion.description}</small></span></div></td><td><span className="promo-type-label">{promotionTypeLabels[promotion.type]}</span>{["percentage", "fixed", "special_price", "volume", "coupon", "bundle"].includes(promotion.type) && <small className="promo-value-caption">{promotion.type === "percentage" || promotion.type === "volume" || promotion.type === "coupon" ? promotion.value + "%" : money(promotion.value)}</small>}</td><td><span className="promo-participant-copy">{participants.length ? participants.slice(0, 2).join(", ") : "Sin participantes"}{participants.length > 2 ? " +" + (participants.length - 2) : ""}</span></td><td><span className="promo-date-cell">{dateTime(promotion.startsAt)}</span><small className="promo-date-end">hasta {dateTime(promotion.endsAt)}</small></td><td><span className="promo-uses">{promotion.uses}{promotion.usageLimit === null ? "" : " / " + promotion.usageLimit}</span></td><td><span className={"promo-status-pill " + status}>{promotionStatusLabels[status]}</span></td><td><div className="catalog-row-actions promo-actions"><button type="button" onClick={() => setDetail(promotion)} aria-label={"Consultar " + promotion.name}><Eye size={15} /></button><button type="button" onClick={() => openEdit(promotion)} aria-label={"Editar " + promotion.name}><Tag size={14} /></button><button type="button" disabled={status === "finished"} onClick={() => toggleStatus(promotion)} aria-label={(promotion.status === "active" || promotion.status === "scheduled" ? "Pausar " : "Activar ") + promotion.name}>{promotion.status === "active" || promotion.status === "scheduled" ? <Pause size={14} /> : <Play size={14} />}</button><button className="is-danger" type="button" onClick={() => setDeleteTarget(promotion)} aria-label={"Eliminar " + promotion.name}><Trash2 size={14} /></button></div></td></tr>;
       })}{list.length === 0 && <tr><td colSpan={7}><div className="catalog-empty"><Tag size={22} /><strong>No hay promociones con esos filtros</strong><span>Cambia los filtros o crea una promoción para esta sucursal.</span></div></td></tr>}</tbody></table></div>
       <div className="catalog-table-footer"><span>{list.length} de {branchPromotions.length} promociones</span><span>Los datos se mantienen separados por sucursal.</span></div>
     </section>

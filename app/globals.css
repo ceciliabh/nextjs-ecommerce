@@ -1005,3 +1005,5 @@ button { color: inherit; }
   .promo-full, .promo-accumulation { grid-column: auto; }
   .promo-detail-banner { height: 120px; }
 }
+
+.product-badge { max-width: calc(100% - 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
