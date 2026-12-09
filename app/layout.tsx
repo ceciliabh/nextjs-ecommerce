@@ -1,25 +1,17 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { CartProvider } from "@/src/context/CartContext";
-import Navbar from "@/src/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "PetLovers Shop",
-  description: "Marketplace moderno de artículos para mascotas",
+  title: "La Huerta | Fresco, rico y de aquí",
+  description: "Frutas, verduras, abarrotes y productos frescos en tu mercado de confianza.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-white text-gray-800">
-          <CartProvider>
-            <Navbar />
-            {children}
-          </CartProvider>
+    <html lang="es-MX">
+      <body>
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );
