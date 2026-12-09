@@ -10,7 +10,11 @@ export function useBranchPromotions(branchId: BranchId) {
     setPromotions(loadPromotions());
     const syncPromotions = () => setPromotions(loadPromotions());
     window.addEventListener("storage", syncPromotions);
-    return () => window.removeEventListener("storage", syncPromotions);
+    window.addEventListener("lahuerta-promotions-updated", syncPromotions);
+    return () => {
+      window.removeEventListener("storage", syncPromotions);
+      window.removeEventListener("lahuerta-promotions-updated", syncPromotions);
+    };
   }, []);
   return promotions.filter((promotion) => promotion.branchId === branchId);
 }

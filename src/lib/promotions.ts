@@ -239,7 +239,12 @@ export function loadPromotions(): Promotion[] {
 
 export function savePromotions(promotions: Promotion[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(promotions));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(promotions));
+    window.dispatchEvent(new Event("lahuerta-promotions-updated"));
+  } catch {
+    // La interfaz continúa funcionando con el estado de esta sesión si el navegador bloquea el almacenamiento.
+  }
 }
 
 export function getPromotionStatus(promotion: Promotion, now = new Date()): PromotionStatus {
