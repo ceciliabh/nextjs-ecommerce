@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Boxes, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, Package, PackageCheck, Search, Store, Truck } from "lucide-react";
+import { Bell, Boxes, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, Package, PackageCheck, Search, Store, Tag, Truck } from "lucide-react";
 import type { Branch, BranchId } from "@/src/lib/products";
 import { branches, getBranch } from "@/src/lib/products";
 import { createMockOrders, getLocalDateKey, getOrderAmounts, statusLabels, type AdminOrder, type AdminOrderStatus } from "@/src/lib/adminOrders";
@@ -10,6 +10,9 @@ import OrderDetailsDrawer from "@/src/components/admin/OrderDetailsDrawer";
 import AdminProductsManager from "@/src/components/admin/AdminProductsManager";
 import AdminInventoryManager from "@/src/components/admin/AdminInventoryManager";
 import { createMockCatalog, type AdminProduct, type StockMovement } from "@/src/lib/adminCatalog";
+import AdminPromotionsManager from "@/src/components/admin/AdminPromotionsManager";
+import { createMockPromotions, loadPromotions, savePromotions as persistPromotions, type Promotion } from "@/src/lib/promotions";
+import { getBranchProducts } from "@/src/lib/products";
 
 const money = (amount: number) => `$${amount.toFixed(2)}`;
 const formatDateTime = (value: string) => new Date(value).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -32,15 +35,17 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
   const [dateFilter, setDateFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | AdminOrderStatus>("all");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [adminModule, setAdminModule] = useState<"dashboard" | "products" | "inventory">("dashboard");
-  const [activeNav, setActiveNav] = useState<"overview" | "orders" | "products" | "inventory">("overview");
+  const [adminModule, setAdminModule] = useState<"dashboard" | "products" | "inventory" | "promotions">("dashboard");
+  const [activeNav, setActiveNav] = useState<"overview" | "orders" | "products" | "inventory" | "promotions">("overview");
   const [catalog, setCatalog] = useState(initialCatalog);
+  const [promotions, setPromotionState] = useState<Promotion[]>(createMockPromotions);
 
   useEffect(() => {
     const currentDate = getLocalDateKey();
     const currentMockOrders = createMockOrders(currentDate);
     setToday(currentDate);
     setOrders([...currentMockOrders["sucursal-a"], ...currentMockOrders["sucursal-b"]]);
+    setPromotionState(loadPromotions());
   }, []);
 
   const branchOrders = useMemo(() => orders.filter((order) => order.branchId === branchId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [orders, branchId]);
@@ -76,6 +81,22 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
     }));
   };
 
+  const branchStoreProducts = useMemo(() => getBranchProducts(branchId), [branchId]);
+
+  const savePromotion = (promotion: Promotion) => {
+    const next = promotions.some((item) => item.id === promotion.id && item.branchId === promotion.branchId)
+      ? promotions.map((item) => item.id === promotion.id && item.branchId === promotion.branchId ? promotion : item)
+      : [...promotions, promotion];
+    setPromotionState(next);
+    persistPromotions(next);
+  };
+
+  const deletePromotion = (promotionId: string) => {
+    const next = promotions.filter((promotion) => !(promotion.id === promotionId && promotion.branchId === branchId));
+    setPromotionState(next);
+    persistPromotions(next);
+  };
+
   const saveProduct = (product: AdminProduct) => {
     setCatalog((current) => ({
       ...current,
@@ -109,9 +130,9 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
     });
   };
 
-  const navigateTo = (destination: "overview" | "orders" | "products" | "inventory") => {
+  const navigateTo = (destination: "overview" | "orders" | "products" | "inventory" | "promotions") => {
     setActiveNav(destination);
-    if (destination === "products" || destination === "inventory") {
+    if (destination === "products" || destination === "inventory" || destination === "promotions") {
       setAdminModule(destination);
       return;
     }
@@ -137,6 +158,7 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
         <button type="button" onClick={() => navigateTo("orders")} className={"admin-nav-item " + (activeNav === "orders" ? "is-active" : "")}><ClipboardList size={17} /> Pedidos <span>{branchOrders.length}</span></button>
         <button type="button" onClick={() => navigateTo("products")} className={"admin-nav-item " + (activeNav === "products" ? "is-active" : "")}><Package size={17} /> Productos</button>
         <button type="button" onClick={() => navigateTo("inventory")} className={"admin-nav-item " + (activeNav === "inventory" ? "is-active" : "")}><Boxes size={17} /> Inventario</button>
+        <button type="button" onClick={() => navigateTo("promotions")} className={"admin-nav-item " + (activeNav === "promotions" ? "is-active" : "")}><Tag size={17} /> Promociones</button>
       </nav>
       <div className="admin-sidebar-bottom">
         <div className="admin-sidebar-branch"><span className="sidebar-branch-icon"><Store size={17} /></span><span><small>SUCURSAL ACTIVA</small><strong>{branch.shortName}</strong></span></div>
@@ -174,6 +196,7 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
         </>}
         {adminModule === "products" && <AdminProductsManager key={branchId} branchId={branchId} products={branchProducts} categories={branchCategories} inventory={branchInventory} onSave={saveProduct} onDelete={deleteProduct} />}
         {adminModule === "inventory" && <AdminInventoryManager key={branchId} branchId={branchId} products={branchProducts} inventory={branchInventory} movements={branchMovements} responsible={isGeneralAdmin ? "Administrador general (demo)" : "Admin " + branch.shortName} onRecordMovement={recordStockMovement} />}
+        {adminModule === "promotions" && <AdminPromotionsManager key={branchId} branchId={branchId} products={branchStoreProducts} categories={branch.categories} promotions={promotions.filter((promotion) => promotion.branchId === branchId)} onSave={savePromotion} onDelete={deletePromotion} />}
         <footer className="admin-page-footer">La Huerta · Administración de {branch.shortName} <span>Esta vista usa datos de demostración y no se conecta a operaciones reales.</span></footer>
       </main>
     </div>
