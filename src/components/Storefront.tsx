@@ -67,8 +67,10 @@ export default function Storefront({ branch }: { branch: Branch }) {
 
         <section className="visit-card page-wrap"><div><span className="eyebrow">Pasa a saludarnos</span><h2>Un mercado de barrio,<br /><em>con sabor a hogar.</em></h2><p>Ven por lo de siempre y descubre algo nuevo de temporada.</p><div className="visit-details"><span><MapPin size={16} />{branch.address}</span><span><Clock3 size={16} />{branch.hours}</span></div></div><div className="visit-image" role="img" aria-label="Productos frescos en el mercado" /></section>
       </main>
-      <footer className="store-footer"><div className="page-wrap footer-main"><Link href="/" className="brand-lockup"><span className="brand-mark"><Leaf size={22} /></span><span className="brand-copy"><strong>la huerta</strong><small>FRESCO, RICO Y DE AQUÍ</small></span></Link><p>Un mercado de barrio para disfrutar<br />lo bueno de cada día.</p><div className="footer-contact"><span><MapPin size={16} />{branch.address}</span><span><Clock3 size={16} />{branch.hours}</span><span>{branch.phone}</span></div><Link href="/" className="footer-branch-link">Cambiar sucursal <ArrowRight size={15} /></Link></div><div className="page-wrap footer-bottom"><span>© 2026 La Huerta · {branch.shortName}</span><span>Gracias por comprar local.</span></div></footer>
+      <footer className="store-footer"><div className="page-wrap footer-main"><Link href="/" className="brand-lockup"><span className="brand-mark"><Leaf size={22} /></span><span className="brand-copy"><strong>la huerta</strong><small>FRESCO, RICO Y DE AQUÍ</small></span></Link><p>Un mercado de barrio para disfrutar<br />lo bueno de cada día.</p><div className="footer-contact"><span><MapPin size={16} />{branch.address}</span><span><Clock3 size={16} />{branch.hours}</span><span>{branch.phone}</span></div></div><div className="page-wrap footer-bottom"><span>© 2026 La Huerta · {branch.shortName}</span><span>Gracias por comprar local.</span></div></footer>
     </div>
   );
 }
+
+
 

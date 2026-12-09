@@ -26,9 +26,9 @@ export default function Navbar({ branch, query = "", onSearch }: Props) {
         </Link>
         {onSearch && <label className="store-search"><Search size={18} /><input value={query} onChange={(event) => onSearch(event.target.value)} placeholder="¿Qué se te antoja hoy?" aria-label="Buscar productos" /><span className="search-hint">Buscar</span></label>}
         <div className="header-actions">
-          {branch && <Link className="branch-switch" href="/"><MapPin size={16} /><span><small>Comprando en</small><strong>{branch.shortName}</strong></span></Link>}
+          {branch && <div className="branch-current"><MapPin size={16} /><span><small>Comprando en</small><strong>{branch.shortName}</strong></span></div>}
           <button className="account-button" type="button" aria-label="Mi cuenta"><UserRound size={20} /><span>Mi cuenta</span></button>
-          <Link href="/cart" className="cart-button" aria-label={`Carrito, ${cartCount} productos`}><ShoppingCart size={20} /><span>Carrito</span>{cartCount > 0 && <b>{cartCount}</b>}</Link>
+          <Link href={branch ? `/cart/${branch.id}` : "/cart"} className="cart-button" aria-label={`Carrito, ${cartCount} productos`}><ShoppingCart size={20} /><span>Carrito</span>{cartCount > 0 && <b>{cartCount}</b>}</Link>
         </div>
       </div>
       {onSearch && <div className="mobile-search page-wrap"><Search size={18} /><input value={query} onChange={(event) => onSearch(event.target.value)} placeholder="Buscar frutas, verduras..." aria-label="Buscar productos" /></div>}

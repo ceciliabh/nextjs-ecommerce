@@ -3,15 +3,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getProduct, type BranchId, type Product } from "@/src/lib/products";
 
-interface CartItem extends Product { quantity: number }
+export interface CartItem extends Product { quantity: number }
 type BranchCarts = Record<BranchId, CartItem[]>;
 interface CartContextType {
   cart: CartItem[];
+  carts: BranchCarts;
   activeBranch: BranchId | null;
+  hydrated: boolean;
   setActiveBranch: (branch: BranchId) => void;
   addToCart: (product: Product) => void;
-  removeFromCart: (id: string) => void;
-  decreaseQuantity: (id: string) => void;
+  removeFromCart: (id: string, branch?: BranchId) => void;
+  decreaseQuantity: (id: string, branch?: BranchId) => void;
+  clearCart: (branch: BranchId) => void;
 }
 
 const emptyCarts: BranchCarts = { "sucursal-a": [], "sucursal-b": [] };
@@ -27,7 +30,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const storedCarts = localStorage.getItem("lahuerta-carts");
       const storedBranch = localStorage.getItem("lahuerta-branch");
       const path = window.location.pathname.split("/");
-      const routeBranch = path[1] === "tienda" && (path[2] === "sucursal-a" || path[2] === "sucursal-b") ? path[2] : undefined;
+      const scopedRoute = ["tienda", "cart", "checkout"].includes(path[1]);
+      const routeBranch = scopedRoute && (path[2] === "sucursal-a" || path[2] === "sucursal-b") ? path[2] : undefined;
       const routeProductBranch = path[1] === "product" ? getProduct(path[2])?.branchId : undefined;
       if (storedCarts) setCarts({ ...emptyCarts, ...JSON.parse(storedCarts) });
       const selectedBranch = routeBranch ?? routeProductBranch ?? storedBranch;
@@ -60,20 +64,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const decreaseQuantity = (id: string) => {
-    if (!activeBranch) return;
+  const decreaseQuantity = (id: string, branch = activeBranch) => {
+    if (!branch) return;
     setCarts((current) => ({
       ...current,
-      [activeBranch]: current[activeBranch].map((item) => item.id === id ? { ...item, quantity: item.quantity - 1 } : item).filter((item) => item.quantity > 0),
+      [branch]: current[branch].map((item) => item.id === id ? { ...item, quantity: item.quantity - 1 } : item).filter((item) => item.quantity > 0),
     }));
   };
 
-  const removeFromCart = (id: string) => {
-    if (!activeBranch) return;
-    setCarts((current) => ({ ...current, [activeBranch]: current[activeBranch].filter((item) => item.id !== id) }));
+  const removeFromCart = (id: string, branch = activeBranch) => {
+    if (!branch) return;
+    setCarts((current) => ({ ...current, [branch]: current[branch].filter((item) => item.id !== id) }));
   };
 
-  return <CartContext.Provider value={{ cart, activeBranch, setActiveBranch, addToCart, removeFromCart, decreaseQuantity }}>{children}</CartContext.Provider>;
+  const clearCart = useCallback((branch: BranchId) => {
+    setCarts((current) => ({ ...current, [branch]: [] }));
+  }, []);
+
+  return <CartContext.Provider value={{ cart, carts, activeBranch, hydrated, setActiveBranch, addToCart, removeFromCart, decreaseQuantity, clearCart }}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
@@ -81,5 +89,3 @@ export function useCart() {
   if (!context) throw new Error("useCart must be used inside CartProvider");
   return context;
 }
-
-
