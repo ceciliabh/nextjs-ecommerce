@@ -1,78 +1,57 @@
-import CategoryCard from "@/src/components/ui/CategoryCard";
-import ProductCard from "@/src/components/ui/ProductCard";
-import { products } from "@/src/lib/products";
+import Link from "next/link";
+import { ArrowRight, Clock3, Leaf, MapPin, ShieldCheck } from "lucide-react";
+import { branches } from "@/src/lib/products";
 
 export default function Home() {
   return (
-    <div className="flex flex-col">
+    <main className="branch-landing">
+      <header className="landing-header page-wrap">
+        <Link href="/" className="brand-lockup" aria-label="La Huerta, inicio">
+          <span className="brand-mark"><Leaf size={23} strokeWidth={2.2} /></span>
+          <span className="brand-copy"><strong>la huerta</strong><small>FRESCO, RICO Y DE AQUÍ</small></span>
+        </Link>
+        <div className="landing-location"><MapPin size={16} /><span>Un mercado cerca de ti</span></div>
+      </header>
 
-      {/* HERO SECTION */}
-      <section className="flex flex-col items-center text-center py-16">
-
-        <span className="bg-cyan-100 text-cyan-600 text-xs font-semibold px-4 py-2 rounded-full mb-6">
-          Marketplace for pets
-        </span>
-
-        <h1 className="text-4xl sm:text-5xl font-bold leading-tight max-w-2xl">
-          Everything your pet needs,{" "}
-          <span className="text-cyan-500">all in one place</span>
-        </h1>
-
-        <p className="text-gray-500 mt-6 max-w-xl text-sm sm:text-base">
-          Discover toys, clothing, accessories and more. Designed for comfort, quality and happy pets.
-        </p>
-
-        <div className="mt-8 flex gap-4">
-          <a
-            href="/shop"
-            className="bg-cyan-500 hover:bg-cyan-600 transition text-white px-6 py-3 rounded-xl text-sm font-medium shadow-md"
-          >
-            Start Shopping
-          </a>
-
-          <a
-            href="/login"
-            className="border border-gray-300 hover:border-cyan-400 hover:text-cyan-500 transition px-6 py-3 rounded-xl text-sm font-medium"
-          >
-            Login
-          </a>
+      <section className="welcome page-wrap">
+        <div className="welcome-copy">
+          <span className="eyebrow"><span className="eyebrow-dot" /> Del mercado a tu mesa</span>
+          <h1>Lo bueno de cada día, <em>empieza fresco.</em></h1>
+          <p>Elige tu sucursal y descubre frutas, verduras y productos seleccionados para tu mesa.</p>
+          <div className="welcome-trust">
+            <span><Leaf size={16} /> Frescura de temporada</span>
+            <span><ShieldCheck size={16} /> Selección con cuidado</span>
+          </div>
         </div>
-
+        <div className="welcome-photo" role="img" aria-label="Canasta con frutas y verduras frescas">
+          <div className="photo-note"><span>BUENO, FRESCO, LOCAL</span><strong>Así se disfruta<br />el mercado.</strong></div>
+        </div>
       </section>
 
-      {/* CATEGORIES SECTION */}
-      {/* <section className="mt-10 px-2">
-        <h2 className="text-xl font-semibold mb-6 text-center">
-          Shop by Category
-        </h2>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <CategoryCard title="Toys" emoji="🧸" href="/shop?category=toys" />
-          <CategoryCard title="Clothing" emoji="👕" href="/shop?category=clothing" />
-          <CategoryCard title="Collars" emoji="🦴" href="/shop?category=collars" />
-          <CategoryCard title="Accessories" emoji="🎀" href="/shop?category=accessories" />
+      <section className="branch-section page-wrap" aria-labelledby="branch-title">
+        <div className="section-heading branch-heading">
+          <div><span className="eyebrow">Encuentra tu tienda</span><h2 id="branch-title">¿A cuál sucursal vamos?</h2></div>
+          <p>El catálogo y la disponibilidad cambian según la sucursal.</p>
         </div>
-      </section> */}
-
-      {/* FEATURED PRODUCTS */}
-      <section className="mt-20 px-4">
-        <h2 className="text-xl font-semibold mb-6 text-center">
-          Featured Products
-        </h2>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              id={product.id}
-              name={product.name}
-              price={product.price}
-              image={product.image}
-            />
+        <div className="branch-grid">
+          {branches.map((branch, index) => (
+            <article className="branch-card" key={branch.id}>
+              <div className="branch-card-photo" style={{ backgroundImage: `linear-gradient(180deg, transparent 38%, rgba(23, 49, 34, .58)), url("${branch.image}")` }}>
+                <span className="branch-number">0{index + 1}</span>
+                <span className="branch-photo-label"><MapPin size={14} /> Mercado de barrio</span>
+              </div>
+              <div className="branch-card-content">
+                <div><span className="branch-kicker">{branch.shortName}</span><h3>{branch.tagline}</h3></div>
+                <p>{branch.description}</p>
+                <div className="branch-meta"><MapPin size={15} /><span>{branch.address}</span><Clock3 size={15} /><span>{branch.hours}</span></div>
+                <Link href={`/tienda/${branch.id}`} className="button button-primary branch-enter">Entrar a la tienda <ArrowRight size={17} /></Link>
+              </div>
+            </article>
           ))}
         </div>
       </section>
 
-    </div>
+      <footer className="landing-footer page-wrap"><span>© 2026 La Huerta · Mercado de barrio</span><span>Fresco, rico y de aquí.</span></footer>
+    </main>
   );
 }

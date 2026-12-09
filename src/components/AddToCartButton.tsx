@@ -1,20 +1,12 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
+import { useState } from "react";
+import type { Product } from "@/src/lib/products";
 import { useCart } from "@/src/context/CartContext";
 
-interface Props {
-  product: any;
-}
-
-export default function AddToCartButton({ product }: Props) {
-  const { addToCart } = useCart();
-
-  return (
-    <button
-      onClick={() => addToCart(product)}
-      className="mt-8 bg-cyan-500 hover:bg-cyan-600 transition text-white px-6 py-3 rounded-xl font-medium shadow-md"
-    >
-      Add to Cart
-    </button>
-  );
+export default function AddToCartButton({ product }: { product: Product }) {
+  const { addToCart, setActiveBranch } = useCart();
+  const [added, setAdded] = useState(false);
+  return <button onClick={() => { setActiveBranch(product.branchId); addToCart(product); setAdded(true); }} className="button button-primary add-detail-button" type="button">{added ? <Check size={18} /> : <Plus size={18} />}{added ? "Agregado al carrito" : "Agregar al carrito"}</button>;
 }
