@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, BadgePercent, Clock3, Leaf, MapPin, Sparkles } from "lucide-react";
 import type { Branch } from "@/src/lib/products";
 import { getBranchProducts } from "@/src/lib/products";
-import { getProductPromotionDisplay } from "@/src/lib/promotions";
+import { getProductPromotionDisplay, type ProductPromotionDisplay } from "@/src/lib/promotions";
 import { useBranchPromotions } from "@/src/hooks/useBranchPromotions";
 import Navbar from "@/src/components/Navbar";
 import CategoryCard from "@/src/components/ui/CategoryCard";
@@ -16,7 +16,7 @@ export default function Storefront({ branch }: { branch: Branch }) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const products = useMemo(() => getBranchProducts(branch.id), [branch.id]);
   const branchPromotions = useBranchPromotions(branch.id);
-  const offers = useMemo(() => new Map(products.map((product) => [product.id, getProductPromotionDisplay(product, branchPromotions)])), [products, branchPromotions]);
+  const offers = useMemo(() => new Map<string, ProductPromotionDisplay | null>(products.map((product): [string, ProductPromotionDisplay | null] => [product.id, getProductPromotionDisplay(product, branchPromotions)])), [products, branchPromotions]);
   const promotionalProducts = products.filter((product) => offers.get(product.id));
   const normalizedQuery = query.trim().toLocaleLowerCase("es-MX");
   const visibleProducts = products.filter((product) => {

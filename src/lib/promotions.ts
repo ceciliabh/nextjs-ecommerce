@@ -249,7 +249,7 @@ export function savePromotions(promotions: Promotion[]) {
 
 export function getPromotionStatus(promotion: Promotion, now = new Date()): PromotionStatus {
   if (promotion.status === "draft" || promotion.status === "paused") return promotion.status;
-  if (promotion.status === "finished") return "finished";
+  if (promotion.status === "finished" || (promotion.usageLimit !== null && promotion.uses >= promotion.usageLimit)) return "finished";
   const start = new Date(promotion.startsAt).getTime();
   const end = new Date(promotion.endsAt).getTime();
   if (now.getTime() >= end) return "finished";
@@ -286,8 +286,8 @@ export function getProductPromotionDisplay(product: Product, promotions: Promoti
   if (!directPricePromotions.length) {
     const promotion = applicable.find((item) => item.type === "coupon") ?? applicable[0];
     const condition = promotion.type === "coupon"
-      ? "Usa el código " + (promotion.couponCode ?? "") + (promotion.minimumPurchase > 0 ? " en compras desde $" + promotion.minimumPurchase.toFixed(2) + "." : ".")
-      : "Precio especial al comprar el combo completo.";
+      ? "Usa " + (promotion.couponCode ?? "el cupón") + " para obtener " + promotion.value + "% de descuento" + (promotion.minimumPurchase > 0 ? " en compras desde $" + promotion.minimumPurchase.toFixed(2) + "." : ".")
+      : "Combo completo por $" + promotion.value.toFixed(2) + ".";
     return { promotion, originalPrice, badge: promotion.name, condition, endsAt: promotion.endsAt, appliesAtSingleUnit: false };
   }
 
@@ -363,6 +363,7 @@ export function calculatePromotionalUnitPrice(
   const bundleSavings = (promotion: Promotion) => {
     const participants = promotion.productIds.map((id) => branchLines.find((line) => line.product.id === id));
     if (participants.length < 2 || participants.some((line) => !line || line.quantity < 1)) return 0;
+    if (participants.reduce((sum, line) => sum + (line?.quantity ?? 0), 0) < (promotion.minimumQuantity ?? participants.length)) return 0;
     const baseTotal = participants.reduce((sum, line) => sum + (line?.product.price ?? 0), 0);
     return Math.max(0, baseTotal - promotion.value);
   };
