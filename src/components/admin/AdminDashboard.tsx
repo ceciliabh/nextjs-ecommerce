@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, PackageCheck, Search, Store, Truck } from "lucide-react";
+import { Bell, Boxes, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, Package, PackageCheck, Search, Store, Truck } from "lucide-react";
 import type { Branch, BranchId } from "@/src/lib/products";
 import { branches, getBranch } from "@/src/lib/products";
 import { createMockOrders, getLocalDateKey, getOrderAmounts, statusLabels, type AdminOrder, type AdminOrderStatus } from "@/src/lib/adminOrders";
 import OrderDetailsDrawer from "@/src/components/admin/OrderDetailsDrawer";
+import AdminProductsManager from "@/src/components/admin/AdminProductsManager";
+import AdminInventoryManager from "@/src/components/admin/AdminInventoryManager";
+import { createMockCatalog, type AdminProduct, type StockMovement } from "@/src/lib/adminCatalog";
 
 const money = (amount: number) => `$${amount.toFixed(2)}`;
 const formatDateTime = (value: string) => new Date(value).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const seedDate = "2026-12-09";
 
+function initialCatalog() { return createMockCatalog(seedDate); }
 function initialOrders() {
   const mock = createMockOrders(seedDate);
   return [...mock["sucursal-a"], ...mock["sucursal-b"]];
@@ -28,6 +32,9 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
   const [dateFilter, setDateFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | AdminOrderStatus>("all");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [adminModule, setAdminModule] = useState<"dashboard" | "products" | "inventory">("dashboard");
+  const [activeNav, setActiveNav] = useState<"overview" | "orders" | "products" | "inventory">("overview");
+  const [catalog, setCatalog] = useState(initialCatalog);
 
   useEffect(() => {
     const currentDate = getLocalDateKey();
@@ -37,6 +44,10 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
   }, []);
 
   const branchOrders = useMemo(() => orders.filter((order) => order.branchId === branchId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [orders, branchId]);
+  const branchProducts = useMemo(() => catalog.products.filter((product) => product.branchId === branchId), [catalog.products, branchId]);
+  const branchCategories = useMemo(() => catalog.categories.filter((category) => category.branchId === branchId), [catalog.categories, branchId]);
+  const branchInventory = useMemo(() => catalog.inventory.filter((record) => record.branchId === branchId), [catalog.inventory, branchId]);
+  const branchMovements = useMemo(() => catalog.movements.filter((movement) => movement.branchId === branchId), [catalog.movements, branchId]);
   const query = search.trim().toLocaleLowerCase("es-MX");
   const filteredOrders = branchOrders.filter((order) => {
     const matchesQuery = !query || order.orderNumber.toLocaleLowerCase("es-MX").includes(query) || order.customerName.toLocaleLowerCase("es-MX").includes(query);
@@ -65,6 +76,50 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
     }));
   };
 
+  const saveProduct = (product: AdminProduct) => {
+    setCatalog((current) => ({
+      ...current,
+      products: current.products.some((item) => item.id === product.id && item.branchId === product.branchId)
+        ? current.products.map((item) => item.id === product.id && item.branchId === product.branchId ? product : item)
+        : [...current.products, product],
+      inventory: current.inventory.some((item) => item.productId === product.id && item.branchId === product.branchId)
+        ? current.inventory
+        : [...current.inventory, { productId: product.id, branchId: product.branchId, onHand: 0, reserved: 0, minimumStock: 0 }],
+    }));
+  };
+
+  const deleteProduct = (productId: string) => {
+    setCatalog((current) => ({
+      ...current,
+      products: current.products.filter((product) => !(product.id === productId && product.branchId === branchId)),
+      inventory: current.inventory.filter((record) => !(record.productId === productId && record.branchId === branchId)),
+    }));
+  };
+
+  const recordStockMovement = (movement: StockMovement) => {
+    setCatalog((current) => {
+      const existing = current.inventory.some((record) => record.productId === movement.productId && record.branchId === movement.branchId);
+      return {
+        ...current,
+        inventory: existing
+          ? current.inventory.map((record) => record.productId === movement.productId && record.branchId === movement.branchId ? { ...record, onHand: movement.after } : record)
+          : [...current.inventory, { productId: movement.productId, branchId: movement.branchId, onHand: movement.after, reserved: 0, minimumStock: 0 }],
+        movements: [movement, ...current.movements],
+      };
+    });
+  };
+
+  const navigateTo = (destination: "overview" | "orders" | "products" | "inventory") => {
+    setActiveNav(destination);
+    if (destination === "products" || destination === "inventory") {
+      setAdminModule(destination);
+      return;
+    }
+    setAdminModule("dashboard");
+    if (destination === "orders") window.setTimeout(() => document.getElementById("admin-orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+    if (destination === "overview") window.setTimeout(() => document.getElementById("admin-overview")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
+
   const handleBranchChange = (value: BranchId) => {
     setBranchChoice(value);
     setSelectedOrderId(null);
@@ -78,8 +133,10 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
       <Link href="/" className="admin-brand"><span className="admin-brand-mark"><Leaf size={21} /></span><span><strong>la huerta</strong><small>ADMINISTRACIÓN</small></span></Link>
       <div className="admin-nav-label">GESTIÓN</div>
       <nav className="admin-nav" aria-label="Navegación administrativa">
-        <a href="#admin-overview" className="admin-nav-item is-active"><LayoutDashboard size={17} /> Resumen</a>
-        <a href="#admin-orders" className="admin-nav-item"><ClipboardList size={17} /> Pedidos <span>{branchOrders.length}</span></a>
+        <button type="button" onClick={() => navigateTo("overview")} className={"admin-nav-item " + (activeNav === "overview" ? "is-active" : "")}><LayoutDashboard size={17} /> Resumen</button>
+        <button type="button" onClick={() => navigateTo("orders")} className={"admin-nav-item " + (activeNav === "orders" ? "is-active" : "")}><ClipboardList size={17} /> Pedidos <span>{branchOrders.length}</span></button>
+        <button type="button" onClick={() => navigateTo("products")} className={"admin-nav-item " + (activeNav === "products" ? "is-active" : "")}><Package size={17} /> Productos</button>
+        <button type="button" onClick={() => navigateTo("inventory")} className={"admin-nav-item " + (activeNav === "inventory" ? "is-active" : "")}><Boxes size={17} /> Inventario</button>
       </nav>
       <div className="admin-sidebar-bottom">
         <div className="admin-sidebar-branch"><span className="sidebar-branch-icon"><Store size={17} /></span><span><small>SUCURSAL ACTIVA</small><strong>{branch.shortName}</strong></span></div>
@@ -92,6 +149,7 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
       <header className="admin-topbar"><div className="admin-breadcrumb"><span>La Huerta</span><ChevronRight size={14} /><strong>Panel administrativo</strong>{!isGeneralAdmin && <><ChevronRight size={14} /><span>{branch.shortName}</span></>}</div><div className="admin-topbar-actions"><span className="admin-online-pill"><i /> Datos mock</span>{isGeneralAdmin ? <label className="admin-branch-picker"><span>Vista general · sucursal</span><select value={branchId} onChange={(event) => handleBranchChange(event.target.value as BranchId)} aria-label="Simular sucursal para administrador general">{branches.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}</select></label> : <span className="admin-fixed-branch"><Store size={15} /> {branch.name}</span>}<button className="admin-notification-button" type="button" aria-label="Notificaciones mock"><Bell size={17} /><i /></button></div></header>
 
       <main className="admin-page-content">
+        {adminModule === "dashboard" && <>
         <section className="admin-page-heading"><div><span className="admin-eyebrow">{isGeneralAdmin ? "ADMINISTRADOR GENERAL · VISTA SIMULADA" : `PANEL DE ${branch.shortName.toUpperCase()}`}</span><h1>Resumen de pedidos</h1><p>Hola, equipo de {branch.shortName}. Aquí está la actividad de tu sucursal.</p></div><div className="admin-current-date"><CalendarDays size={16} /><span>{formattedToday}</span></div></section>
 
         <section className="admin-metrics-grid" id="admin-overview" aria-label="Indicadores de pedidos">{metrics.map((metric) => <article className="admin-metric-card" key={metric.label}><div className={`admin-metric-icon tone-${metric.tone}`}>{metric.icon}</div><div className="admin-metric-label">{metric.label}</div><div className="admin-metric-value">{metric.value}</div><div className="admin-metric-caption">{metric.caption}</div></article>)}</section>
@@ -113,7 +171,10 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
             </tr>;
           })}{filteredOrders.length === 0 && <tr><td colSpan={7}><div className="admin-table-empty"><span><Search size={20} /></span><strong>No hay pedidos con esos filtros</strong><small>Modifica la búsqueda o limpia los filtros para ver más pedidos.</small><button type="button" onClick={clearFilters}>Limpiar filtros</button></div></td></tr>}</tbody></table></div><div className="admin-table-footer"><span>Mostrando <strong>{filteredOrders.length}</strong> de <strong>{branchOrders.length}</strong> pedidos de {branch.shortName}</span><span>Información de demostración</span></div></div>
         </section>
-        <footer className="admin-page-footer">La Huerta · Gestión local de pedidos <span>Esta vista usa datos de demostración y no se conecta a operaciones reales.</span></footer>
+        </>}
+        {adminModule === "products" && <AdminProductsManager key={branchId} branchId={branchId} products={branchProducts} categories={branchCategories} inventory={branchInventory} onSave={saveProduct} onDelete={deleteProduct} />}
+        {adminModule === "inventory" && <AdminInventoryManager key={branchId} branchId={branchId} products={branchProducts} inventory={branchInventory} movements={branchMovements} responsible={isGeneralAdmin ? "Administrador general (demo)" : "Admin " + branch.shortName} onRecordMovement={recordStockMovement} />}
+        <footer className="admin-page-footer">La Huerta · Administración de {branch.shortName} <span>Esta vista usa datos de demostración y no se conecta a operaciones reales.</span></footer>
       </main>
     </div>
 
