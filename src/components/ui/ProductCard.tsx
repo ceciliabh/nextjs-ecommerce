@@ -21,14 +21,11 @@ export default function ProductCard({ product, promotion }: Props) {
   const promoPrice = promotion?.promotionalPrice;
   const displayedPrice = promoPrice ?? product.price;
   const discounted = promoPrice !== undefined && promoPrice < product.price;
-  const cartProduct: Product = promotion?.appliesAtSingleUnit && discounted
-    ? { ...product, price: displayedPrice, previousPrice: product.price, badge: promotion.badge }
-    : product;
   const badge = promotion?.badge ?? product.badge;
 
   const add = () => {
     setActiveBranch(product.branchId);
-    addToCart(cartProduct);
+    addToCart(product);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1300);
   };
