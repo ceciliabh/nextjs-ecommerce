@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Banknote, Check, CheckCircle2, Clock3, CreditCard, FileText, Home, Leaf, MapPin, ShieldCheck, Truck } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import { useCart, type CartItem } from "@/src/context/CartContext";
 import type { Branch, BranchId } from "@/src/lib/products";
 import { calculateCartTotals, checkoutConfig, createMockOrder, type CheckoutAddress, type CheckoutPaymentMethod, type MockOrder } from "@/src/lib/checkout";
+import { checkoutOrderToCustomerOrder, loadCustomerData, loadCustomerSession, saveCustomerData, type CustomerAddress, type CustomerData } from "@/src/lib/customers";
 
 const blankAddress: CheckoutAddress = { recipient: "", phone: "", postalCode: "", state: "", municipality: "", neighborhood: "", street: "", references: "" };
 const steps = ["Dirección", "Entrega", "Pago", "Resumen", "Confirmación"];
@@ -25,10 +26,12 @@ function TotalsCard({ items, deliveryCost, branchName }: { items: CartItem[]; de
   return <aside className="checkout-totals"><span className="eyebrow">{branchName}</span><h2>Resumen de compra</h2><div className="checkout-totals-lines"><div><span>Subtotal</span><strong>{money(totals.subtotal)}</strong></div><div><span>Descuentos</span><strong className="summary-discount">−{money(totals.discounts)}</strong></div><div><span>Envío estimado</span><strong>{money(deliveryCost)}</strong></div></div><div className="checkout-grand-total"><span>Total estimado</span><strong>{money(totals.total)}</strong></div><p>El total es una estimación de prueba y no genera un cobro.</p></aside>;
 }
 
-function AddressForm({ address, branchId, onChange, onSubmit }: { address: CheckoutAddress; branchId: BranchId; onChange: (field: keyof CheckoutAddress, value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+function AddressForm({ address, branchId, email, savedAddresses, selectedAddressId, onEmailChange, onUseSaved, onChange, onSubmit }: { address: CheckoutAddress; branchId: BranchId; email: string; savedAddresses: CustomerAddress[]; selectedAddressId: string; onEmailChange: (value: string) => void; onUseSaved: (id: string) => void; onChange: (field: keyof CheckoutAddress, value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   return <form className="checkout-panel" onSubmit={onSubmit}>
     <div className="checkout-panel-heading"><span className="checkout-panel-icon"><Home size={19} /></span><div><span className="eyebrow">Paso 1</span><h2>Dirección de entrega</h2><p>Cuéntanos a quién y dónde entregamos el pedido de prueba.</p></div></div>
+    {savedAddresses.length > 0 && <label className="field saved-address-picker">Usar una dirección guardada<select value={selectedAddressId} onChange={(event) => onUseSaved(event.target.value)}><option value="">Ingresar otra dirección</option>{savedAddresses.map((saved) => <option key={saved.id} value={saved.id}>{saved.label} · {saved.street}</option>)}</select></label>}
     <div className="address-fields">
+      <label className="field field-full">Correo electrónico<input autoComplete="email" type="email" required maxLength={120} value={email} onChange={(event) => onEmailChange(event.target.value)} placeholder="tu@correo.com" /></label>
       <label className="field field-full">Nombre del destinatario<input autoComplete="name" required maxLength={90} value={address.recipient} onChange={(event) => onChange("recipient", event.target.value)} placeholder="Nombre y apellido" /></label>
       <label className="field">Teléfono<input autoComplete="tel" inputMode="numeric" type="tel" required pattern="[0-9]{10}" maxLength={10} value={address.phone} onChange={(event) => onChange("phone", event.target.value.replace(/\D/g, ""))} placeholder="10 dígitos" /><small>Usa 10 dígitos, sin espacios.</small></label>
       <label className="field">Código postal<input autoComplete="postal-code" inputMode="numeric" required pattern="[0-9]{5}" maxLength={5} value={address.postalCode} onChange={(event) => onChange("postalCode", event.target.value.replace(/\D/g, ""))} placeholder="00000" /></label>
@@ -48,9 +51,33 @@ export default function CheckoutFlow({ branch }: { branch: Branch }) {
   const config = checkoutConfig[branch.id];
   const [step, setStep] = useState(1);
   const [address, setAddress] = useState<CheckoutAddress>(blankAddress);
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [customerData, setCustomerData] = useState<CustomerData | null>(null);
+  const [signedCustomerId, setSignedCustomerId] = useState<string | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>("bank-transfer");
   const [order, setOrder] = useState<MockOrder | null>(null);
+  useEffect(() => {
+    const data = loadCustomerData();
+    const customerId = loadCustomerSession();
+    const customer = data.customers.find((item) => item.id === customerId);
+    // Local storage is read after hydration so saved addresses never alter server markup.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCustomerData(data);
+    setSignedCustomerId(customer?.id ?? null);
+    if (customer) {
+      setBuyerEmail(customer.email);
+      const saved = customer.addresses.find((item) => item.isDefault) ?? customer.addresses[0];
+      if (saved) { setSelectedAddressId(saved.id); setAddress({ recipient: saved.recipient, phone: saved.phone, postalCode: saved.postalCode, state: saved.state, municipality: saved.municipality, neighborhood: saved.neighborhood, street: saved.street, references: saved.references }); }
+    }
+  }, []);
+  const savedAddresses = customerData?.customers.find((item) => item.id === signedCustomerId)?.addresses ?? [];
   const updateAddress = (field: keyof CheckoutAddress, value: string) => setAddress((current) => ({ ...current, [field]: value }));
+  const useSavedAddress = (id: string) => {
+    setSelectedAddressId(id);
+    const saved = savedAddresses.find((item) => item.id === id);
+    if (saved) setAddress({ recipient: saved.recipient, phone: saved.phone, postalCode: saved.postalCode, state: saved.state, municipality: saved.municipality, neighborhood: saved.neighborhood, street: saved.street, references: saved.references });
+  };
   const submitAddress = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setStep(2); };
   const shippingCost = config.delivery.available ? config.delivery.cost : 0;
   const totals = calculateCartTotals(cart, shippingCost);
@@ -59,6 +86,9 @@ export default function CheckoutFlow({ branch }: { branch: Branch }) {
     const snapshot = createMockOrder({
       branchId: branch.id,
       branchName: branch.name,
+      customerName: address.recipient,
+      customerEmail: buyerEmail.trim(),
+      customerId: signedCustomerId ?? undefined,
       address: { ...address },
       deliveryMethod: "home-delivery",
       paymentMethod,
@@ -71,6 +101,11 @@ export default function CheckoutFlow({ branch }: { branch: Branch }) {
       total: totals.total,
     });
     setOrder(snapshot);
+    if (customerData) {
+      const customer = customerData.customers.find((item) => item.id === signedCustomerId);
+      const savedOrder = checkoutOrderToCustomerOrder(snapshot, { name: address.recipient, email: buyerEmail.trim(), customerId: customer?.id });
+      saveCustomerData({ ...customerData, orders: [savedOrder, ...customerData.orders] });
+    }
     clearCart(branch.id);
     setStep(5);
   };
@@ -82,19 +117,19 @@ export default function CheckoutFlow({ branch }: { branch: Branch }) {
     <Navbar branch={branch} />
     <main className="page-wrap checkout-main">
       {step < 5 && <Link href={`/cart/${branch.id}`} className="back-link checkout-top-back"><ArrowLeft size={17} /> Volver al carrito de {branch.shortName}</Link>}
-      <div className="checkout-heading"><div><span className="eyebrow">Compra asociada a {branch.shortName}</span><h1>{step === 5 ? "Pedido de prueba" : "Finaliza tu compra"}</h1><p>Este flujo de prueba corresponde a <strong>{branch.name}</strong>.</p></div><span className="branch-lock"><ShieldCheck size={17} /> Sucursal fija durante esta compra</span></div>
+      <div className="checkout-heading"><div><span className="eyebrow">Compra asociada a {branch.shortName}</span><h1>{step === 5 ? "Pedido de prueba" : "Finaliza tu compra"}</h1><p>Este flujo de prueba corresponde a <strong>{branch.name}</strong>. Puedes comprar como invitado; no necesitas crear una cuenta.</p></div><span className="branch-lock"><ShieldCheck size={17} /> Sucursal fija durante esta compra</span></div>
       <StepProgress current={step} />
 
       {step === 5 && order ? <section className="confirmation-card">
         <div className="confirmation-success"><span><CheckCircle2 size={32} /></span><div><span className="eyebrow">Confirmación de prueba</span><h2>Tu resumen quedó listo</h2><p>Esta confirmación es solo una demostración. No se envió un pedido real a la sucursal ni se realizó ningún cobro.</p></div></div>
         <div className="order-number-box"><span>Número de orden de prueba</span><strong>{order.orderNumber}</strong><small>{order.branchName}</small></div>
-        <div className="confirmation-grid"><div><h3>Entrega estimada</h3><p>{order.deliveryEstimate}</p><small>{order.address.recipient} · {order.address.phone}</small><small>{order.address.street}, {order.address.neighborhood}, {order.address.municipality}, {order.address.state}, C.P. {order.address.postalCode}</small></div><div><h3>Método de pago seleccionado</h3><p>{order.paymentMethod === "bank-transfer" ? "Transferencia bancaria" : "Efectivo al recibir"}</p><small>{order.paymentMethod === "bank-transfer" ? "Los datos bancarios eran ficticios. No transfieras dinero." : "No se realizó ningún cobro en efectivo."}</small></div></div>
+        <div className="confirmation-grid"><div><h3>Entrega estimada</h3><p>{order.deliveryEstimate}</p><small>{order.address.recipient} · {order.address.phone}</small><small>{order.customerEmail}</small><small>{order.address.street}, {order.address.neighborhood}, {order.address.municipality}, {order.address.state}, C.P. {order.address.postalCode}</small></div><div><h3>Método de pago seleccionado</h3><p>{order.paymentMethod === "bank-transfer" ? "Transferencia bancaria" : "Efectivo al recibir"}</p><small>{order.paymentMethod === "bank-transfer" ? "Los datos bancarios eran ficticios. No transfieras dinero." : "No se realizó ningún cobro en efectivo."}</small></div></div>
         <div className="confirmation-items"><h3>Productos de este pedido de prueba</h3>{order.items.map((item) => <div className="confirmation-line" key={item.id}><span>{item.name} <small>× {item.quantity} · {item.unit}</small></span><strong>{money(item.price * item.quantity)}</strong></div>)}</div>
         <div className="confirmation-totals"><span>Subtotal <b>{money(order.subtotal)}</b></span><span>Descuentos <b>−{money(order.discounts)}</b></span><span>Envío <b>{money(order.deliveryCost)}</b></span><strong>Total estimado <b>{money(order.total)}</b></strong></div>
         <div className="confirmation-actions"><Link href={`/tienda/${branch.id}`} className="button button-primary">Volver a {branch.shortName}</Link><Link href="/" className="checkout-secondary-link">Ir a Inicio</Link></div>
       </section> : <div className="checkout-layout">
         <div className="checkout-step-content">
-          {step === 1 && <AddressForm address={address} branchId={branch.id} onChange={updateAddress} onSubmit={submitAddress} />}
+          {step === 1 && <AddressForm address={address} branchId={branch.id} email={buyerEmail} savedAddresses={savedAddresses} selectedAddressId={selectedAddressId} onEmailChange={setBuyerEmail} onUseSaved={useSavedAddress} onChange={updateAddress} onSubmit={submitAddress} />}
           {step === 2 && <section className="checkout-panel"><div className="checkout-panel-heading"><span className="checkout-panel-icon"><Truck size={19} /></span><div><span className="eyebrow">Paso 2</span><h2>Método de entrega</h2><p>Disponibilidad de acuerdo con la cobertura de {branch.shortName}.</p></div></div>{config.delivery.available ? <label className="delivery-option"><input type="radio" name="delivery" checked readOnly /><span className="delivery-option-icon"><Truck size={20} /></span><span className="delivery-option-copy"><strong>Entrega a domicilio</strong><small>{config.delivery.areaNote}</small><small>Dirección: {address.street}, {address.neighborhood}, {address.municipality}</small></span><span className="delivery-option-price">{money(config.delivery.cost)}</span></label> : <div className="delivery-unavailable"><MapPin size={20} /><span><strong>Entrega a domicilio no disponible</strong><small>Esta opción aparece como no disponible en los datos de ejemplo.</small></span></div>}<div className="delivery-estimate"><Clock3 size={17} /><span>Tiempo estimado</span><strong>{config.delivery.estimate}</strong></div><div className="checkout-actions"><button className="button button-outline" type="button" onClick={() => setStep(1)}><ArrowLeft size={16} /> Volver</button><button className="button button-primary" type="button" disabled={!config.delivery.available} onClick={() => setStep(3)}>Continuar a pago <ArrowRight size={17} /></button></div></section>}
           {step === 3 && <section className="checkout-panel">
             <div className="checkout-panel-heading"><span className="checkout-panel-icon"><CreditCard size={19} /></span><div><span className="eyebrow">Paso 3</span><h2>Método de pago</h2><p>Elige cómo prefieres pagar este pedido de prueba.</p></div></div>
@@ -107,7 +142,7 @@ export default function CheckoutFlow({ branch }: { branch: Branch }) {
           </section>}
           {step === 4 && <section className="checkout-panel">
             <div className="checkout-panel-heading"><span className="checkout-panel-icon"><FileText size={19} /></span><div><span className="eyebrow">Paso 4</span><h2>Revisa tu pedido</h2><p>Confirma los datos de entrega, productos y estimación.</p></div></div>
-            <div className="review-block"><div className="review-block-heading"><h3>Entrega a domicilio</h3><button type="button" onClick={() => setStep(1)}>Editar dirección</button></div><p><strong>{address.recipient}</strong> · {address.phone}</p><p>{address.street}, {address.neighborhood}, {address.municipality}, {address.state}, C.P. {address.postalCode}</p>{address.references && <p>Referencia: {address.references}</p>}<small>{config.delivery.estimate} · {money(shippingCost)} de envío</small></div>
+            <div className="review-block"><div className="review-block-heading"><h3>Entrega a domicilio</h3><button type="button" onClick={() => setStep(1)}>Editar dirección</button></div><p><strong>{address.recipient}</strong> · {address.phone} · {buyerEmail}</p><p>{address.street}, {address.neighborhood}, {address.municipality}, {address.state}, C.P. {address.postalCode}</p>{address.references && <p>Referencia: {address.references}</p>}<small>{config.delivery.estimate} · {money(shippingCost)} de envío</small></div>
             <div className="review-block"><div className="review-block-heading"><h3>{paymentMethod === "bank-transfer" ? "Transferencia bancaria" : "Efectivo al recibir"}</h3><button type="button" onClick={() => setStep(3)}>Editar pago</button></div>{paymentMethod === "bank-transfer" ? <><p>{config.bankTransfer.bank} · {config.bankTransfer.beneficiary}</p><small>Los datos de ejemplo se muestran solo como referencia visual.</small></> : <><p>Pago en efectivo al recibir.</p><small>Preferencia guardada para este pedido de prueba; no se realizará cobro.</small></>}</div>
             <div className="review-products"><h3>Productos ({cart.reduce((sum, item) => sum + item.quantity, 0)})</h3>{cart.map((item) => <div className="review-product" key={item.id}><div className="review-product-photo" style={{ backgroundImage: `url("${item.image}")` }} /><span><strong>{item.name}</strong><small>{item.quantity} × {item.unit}{item.previousPrice && item.previousPrice > item.price && <em>Precio promo. {money(item.price)} (antes {money(item.previousPrice)})</em>}</small></span><b>{money(item.price * item.quantity)}</b></div>)}</div>
             <div className="checkout-actions"><button className="button button-outline" type="button" onClick={() => setStep(3)}><ArrowLeft size={16} /> Volver</button><button className="button button-primary" type="button" onClick={createOrder}>Generar confirmación de prueba <ArrowRight size={17} /></button></div><p className="test-order-notice">Al continuar solo verás una confirmación de prueba; no se enviará el pedido y no se realizará ningún cobro.</p>
