@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Leaf, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowLeft, Leaf, ShoppingBag, Trash2 } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
+import QuantityControl from "@/src/components/ui/QuantityControl";
 import { useCart } from "@/src/context/CartContext";
 import type { Branch, BranchId } from "@/src/lib/products";
 import { getBranch } from "@/src/lib/products";
@@ -32,7 +33,7 @@ export default function CartView({ fixedBranch }: { fixedBranch?: Branch } = {})
               {cart.map((item) => <article className="cart-item" key={item.id}>
                 <div className="cart-item-photo" style={{ backgroundImage: `url("${item.image}")` }} role="img" aria-label={item.name} />
                 <div className="cart-item-info"><h2>{item.name}</h2><span>Por {item.unit}</span><strong>${item.price.toFixed(2)} <small>c/u</small></strong>{item.previousPrice && <del>${item.previousPrice.toFixed(2)} c/u</del>}</div>
-                <div className="quantity-control"><button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => decreaseQuantity(item.id, branch.id)}><Minus size={15} /></button><span>{item.quantity}</span><button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => addToCart(item)}><Plus size={15} /></button></div>
+                <QuantityControl quantity={item.quantity} decreaseLabel={"Quitar una unidad de " + item.name} increaseLabel={"Agregar una unidad de " + item.name} onDecrease={() => decreaseQuantity(item.id, branch.id)} onIncrease={() => addToCart(item)} />
                 <button className="remove-item" type="button" aria-label={`Quitar ${item.name} del carrito`} onClick={() => removeFromCart(item.id, branch.id)}><Trash2 size={17} /></button>
               </article>)}
             </div>
