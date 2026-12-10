@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
 import type { Product } from "@/src/lib/products";
 import type { ProductPromotionDisplay } from "@/src/lib/promotions";
-import { useCart } from "@/src/context/CartContext";
+import AddToCartButton from "@/src/components/AddToCartButton";
 
 interface Props {
   product: Product;
@@ -15,20 +13,11 @@ interface Props {
 const endDate = (value: string) => new Date(value).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 
 export default function ProductCard({ product, promotion }: Props) {
-  const { addToCart, setActiveBranch } = useCart();
-  const [added, setAdded] = useState(false);
   const imageStyle = { backgroundImage: "url(\"" + product.image + "\")" };
   const promoPrice = promotion?.promotionalPrice;
   const displayedPrice = promoPrice ?? product.price;
   const discounted = promoPrice !== undefined && promoPrice < product.price;
   const badge = promotion?.badge ?? product.badge;
-
-  const add = () => {
-    setActiveBranch(product.branchId);
-    addToCart(product);
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1300);
-  };
 
   return (
     <article className="product-card">
@@ -40,7 +29,7 @@ export default function ProductCard({ product, promotion }: Props) {
         <Link href={"/product/" + product.id} className="product-name">{product.name}</Link>
         <span className="product-unit">Precio por {product.unit}</span>
         <div className="product-buy-row"><div className="product-price-stack"><strong className="product-price">{"$" + displayedPrice.toFixed(2)}</strong>{discounted && <del>{"$" + product.price.toFixed(2)}</del>}{promotion?.discountPercent !== undefined && <small className="promo-discount-percent">-{promotion.discountPercent}%</small>}</div>
-          <button className={"add-button" + (added ? " added" : "")} type="button" onClick={add} aria-label={"Agregar " + product.name + " al carrito"}>{added ? <Check size={18} /> : <Plus size={18} />}<span>{added ? "Listo" : "Agregar"}</span></button>
+          <AddToCartButton product={product} compact />
         </div>
         {promotion?.condition && <small className="product-promo-condition">{promotion.condition}</small>}
         {promotion && <small className="product-promo-validity">Vigente hasta {endDate(promotion.endsAt)}</small>}
