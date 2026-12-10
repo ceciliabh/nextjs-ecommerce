@@ -145,6 +145,19 @@ button { color: inherit; }
 .product-buy-row del, .detail-price del { color: #a0a69f; font-size: 10px; }
 .add-button { min-height: 32px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid #dce7da; border-radius: 6px; background: #f7faf6; color: #47704b; font-size: 10px; font-weight: 700; cursor: pointer; transition: .2s; }
 .add-button:hover, .add-button.added { border-color: var(--green); background: var(--green); color: white; }
+
+.product-quantity-control { min-width: 105px; min-height: 32px; display: inline-flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; border: 1px solid #dce7da; border-radius: 6px; background: #f7faf6; color: #47704b; }
+.product-quantity-control > button { width: 26px; min-height: 30px; display: grid; flex: 0 0 auto; place-items: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.product-quantity-control > button:hover { background: #eaf2e8; color: #244f35; }
+.product-quantity-control output { min-width: 19px; color: #334638; font-size: 11px; font-weight: 700; text-align: center; }
+.product-quantity-control .product-quantity-remove { width: 27px; margin-left: 2px; border-left: 1px solid #dce7da; color: #9b675f; }
+.product-quantity-control .product-quantity-remove:hover { background: #fbefed; color: #a44f45; }
+.product-quantity-control-detail { min-width: 210px; min-height: 47px; border-radius: 8px; background: #f7faf6; }
+.product-quantity-control-detail > button { width: 42px; min-height: 45px; }
+.product-quantity-control-detail output { min-width: 34px; font-size: 14px; }
+.product-quantity-control-detail .product-quantity-remove { width: 42px; }
+.product-quantity-control :focus-visible { outline: 2px solid #9bb991; outline-offset: -2px; }
+
 .promotion-section { padding-top: 64px; }
 .promotion-banner { min-height: 135px; position: relative; overflow: hidden; display: flex; align-items: center; gap: 17px; margin-bottom: 19px; padding: 22px 27px; border-radius: 10px; background: #f2f4e8; }
 .promotion-icon { width: 49px; height: 49px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #e2eadb; color: #608157; }
