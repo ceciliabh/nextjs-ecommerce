@@ -4,7 +4,8 @@ import {ArrowLeft,ChevronRight,Filter,Leaf,Mail,Package,Phone,Search,Store,UserR
 import type {Branch,BranchId} from "@/src/lib/products";import {branches} from "@/src/lib/products";
 import {loadCustomerData,type CustomerAddress,type CustomerData,type CustomerOrder} from "@/src/lib/customers";
 import type {CheckoutAddress} from "@/src/lib/checkout";
-const money=(n:number)=>"$"+n.toFixed(2),date=(s:string)=>new Date(s).toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"});\nconst cu = {
+const money=(n:number)=>"$"+n.toFixed(2),date=(s:string)=>new Date(s).toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"});
+const cu = {
  summary: "mb-5 grid grid-cols-3 gap-3 max-sm:grid-cols-1",
  summaryCard: "flex min-h-[91px] flex-col gap-1.5 rounded-lg border border-[#e8ede5] bg-white p-3.5 max-sm:min-h-[75px]",
  summaryLabel: "text-[10px] text-[#7c897d]",
