@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Boxes, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, Package, PackageCheck, Search, Store, Tag, Truck } from "lucide-react";
+import { Bell, Boxes, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Filter, FileText, LayoutDashboard, Leaf, MapPin, Package, PackageCheck, Search, Store, Tag, Truck, UsersRound } from "lucide-react";
 import type { Branch, BranchId } from "@/src/lib/products";
 import { branches, getBranch } from "@/src/lib/products";
 import { createMockOrders, getLocalDateKey, getOrderAmounts, statusLabels, type AdminOrder, type AdminOrderStatus } from "@/src/lib/adminOrders";
@@ -156,6 +156,7 @@ export default function AdminDashboard({ fixedBranch }: { fixedBranch?: Branch }
       <nav className="admin-nav" aria-label="Navegación administrativa">
         <button type="button" onClick={() => navigateTo("overview")} className={"admin-nav-item " + (activeNav === "overview" ? "is-active" : "")}><LayoutDashboard size={17} /> Resumen</button>
         <button type="button" onClick={() => navigateTo("orders")} className={"admin-nav-item " + (activeNav === "orders" ? "is-active" : "")}><ClipboardList size={17} /> Pedidos <span>{branchOrders.length}</span></button>
+        <Link href={isGeneralAdmin ? "/admin/clientes" : "/admin/" + branch.id + "/clientes"} className="admin-nav-item"><UsersRound size={17} /> Clientes</Link>
         <button type="button" onClick={() => navigateTo("products")} className={"admin-nav-item " + (activeNav === "products" ? "is-active" : "")}><Package size={17} /> Productos</button>
         <button type="button" onClick={() => navigateTo("inventory")} className={"admin-nav-item " + (activeNav === "inventory" ? "is-active" : "")}><Boxes size={17} /> Inventario</button>
         <button type="button" onClick={() => navigateTo("promotions")} className={"admin-nav-item " + (activeNav === "promotions" ? "is-active" : "")}><Tag size={17} /> Promociones</button>
