@@ -51,6 +51,9 @@ export interface CheckoutOrderLine extends PriceLine {
 export interface CheckoutOrderDraft {
   branchId: BranchId;
   branchName: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerId?: string;
   address: CheckoutAddress;
   deliveryMethod: CheckoutDeliveryMethod;
   paymentMethod: CheckoutPaymentMethod;

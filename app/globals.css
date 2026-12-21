@@ -145,6 +145,11 @@ button { color: inherit; }
 .product-buy-row del, .detail-price del { color: #a0a69f; font-size: 10px; }
 .add-button { min-height: 32px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid #dce7da; border-radius: 6px; background: #f7faf6; color: #47704b; font-size: 10px; font-weight: 700; cursor: pointer; transition: .2s; }
 .add-button:hover, .add-button.added { border-color: var(--green); background: var(--green); color: white; }
+
+.product-card-quantity, .product-detail-quantity { display: inline-flex; align-items: center; gap: 7px; }
+.product-detail-quantity { gap: 10px; }
+.product-buy-row > .product-card-quantity { flex-direction: row; }
+
 .promotion-section { padding-top: 64px; }
 .promotion-banner { min-height: 135px; position: relative; overflow: hidden; display: flex; align-items: center; gap: 17px; margin-bottom: 19px; padding: 22px 27px; border-radius: 10px; background: #f2f4e8; }
 .promotion-icon { width: 49px; height: 49px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #e2eadb; color: #608157; }
