@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { BranchId } from "@/src/lib/products";
+import type { TenantId } from "@/src/lib/products";
 import { createMockPromotions, loadPromotions, type Promotion } from "@/src/lib/promotions";
 
-export function useBranchPromotions(branchId: BranchId) {
+export function useTenantPromotions(tenantId: TenantId) {
   const [promotions, setPromotions] = useState<Promotion[]>(createMockPromotions);
   useEffect(() => {
     setPromotions(loadPromotions());
@@ -16,5 +16,5 @@ export function useBranchPromotions(branchId: BranchId) {
       window.removeEventListener("lahuerta-promotions-updated", syncPromotions);
     };
   }, []);
-  return promotions.filter((promotion) => promotion.branchId === branchId);
+  return promotions.filter((promotion) => promotion.tenantId === tenantId);
 }

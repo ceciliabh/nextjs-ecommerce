@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, ChevronLeft, ChevronRight, CirclePlus, Edit3, ImagePlus, Package, Search, Trash2, X } from "lucide-react";
-import type { BranchId } from "@/src/lib/products";
+import type { TenantId } from "@/src/lib/products";
 import { allowsDecimalQuantity, adminProductStatusLabels, saleUnitLabels, type AdminCategory, type AdminProduct, type AdminProductStatus, type AdminSaleUnit, type InventoryRecord } from "@/src/lib/adminCatalog";
 import ConfirmationDialog from "@/src/components/admin/ConfirmationDialog";
 
@@ -12,7 +12,7 @@ type ProductDraft = { name: string; description: string; sku: string; categoryId
 const emptyDraft = (categoryId = ""): ProductDraft => ({ name: "", description: "", sku: "", categoryId, image: "", unit: "piece", price: "", purchaseCost: "", minimumSale: "1", increment: "1", status: "active" });
 
 interface Props {
-  branchId: BranchId;
+  tenantId: TenantId;
   products: AdminProduct[];
   categories: AdminCategory[];
   inventory: InventoryRecord[];
@@ -20,7 +20,7 @@ interface Props {
   onDelete: (productId: string) => void;
 }
 
-export default function AdminProductsManager({ branchId, products, categories, inventory, onSave, onDelete }: Props) {
+export default function AdminProductsManager({ tenantId, products, categories, inventory, onSave, onDelete }: Props) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | AdminProductStatus>("all");
@@ -50,7 +50,7 @@ export default function AdminProductsManager({ branchId, products, categories, i
   const beginCreate = () => { setEditing(null); setDraft(emptyDraft(categories[0]?.id)); setFormError(""); setEditorOpen(true); };
   const beginEdit = (product: AdminProduct) => {
     setEditing(product);
-    setDraft({ name: product.name, description: product.description, sku: product.sku, categoryId: product.categoryId, image: product.image, unit: product.unit, price: String(product.price), purchaseCost: String(product.purchaseCost), minimumSale: String(product.minimumSale), increment: String(product.increment), status: product.status });
+    setDraft({ name: product.name, description: product.description, sku: product.sku, categoryId: product.categoryId, image: product.image, unit: product.saleUnit, price: String(product.price), purchaseCost: String(product.purchaseCost), minimumSale: String(product.minimumSale), increment: String(product.increment), status: product.status });
     setFormError("");
     setEditorOpen(true);
   };
@@ -69,22 +69,22 @@ export default function AdminProductsManager({ branchId, products, categories, i
     if (!Number.isFinite(minimumSale) || minimumSale <= 0 || !Number.isFinite(increment) || increment <= 0) { setFormError("La cantidad mínima y el incremento deben ser mayores que cero."); return; }
     if (!decimal && (!Number.isInteger(minimumSale) || !Number.isInteger(increment))) { setFormError("Esta unidad requiere cantidades enteras para mínimo e incremento."); return; }
     try { new URL(draft.image.trim()); } catch { setFormError("Ingresa una URL válida para la imagen."); return; }
-    onSave({ id: editing?.id ?? `product-${branchId}-${Date.now()}`, branchId, name: draft.name.trim(), description: draft.description.trim(), sku, categoryId: draft.categoryId, image: draft.image.trim(), unit: draft.unit, price, purchaseCost, minimumSale, increment, status: draft.status });
+    onSave({ id: editing?.id ?? `product-${tenantId}-${Date.now()}`, tenantId, name: draft.name.trim(), description: draft.description.trim(), sku, categoryId: draft.categoryId, category: categories.find((item) => item.id === draft.categoryId)?.id.replace(/^[ab]-/, "") ?? editing?.category ?? "", image: draft.image.trim(), unit: draft.unit, saleUnit: draft.unit, price, purchaseCost, minimumSale, increment, status: draft.status, badge: editing?.badge, previousPrice: editing?.previousPrice, legacyAdminPrice: editing?.legacyAdminPrice, legacyProductId: editing?.legacyProductId });
     setEditing(null);
     setEditorOpen(false);
   };
 
   const categoryName = (categoryId: string) => categories.find((category) => category.id === categoryId)?.name ?? "Sin categoría";
-  const inventoryFor = (productId: string) => inventory.find((record) => record.branchId === branchId && record.productId === productId);
+  const inventoryFor = (productId: string) => inventory.find((record) => record.tenantId === tenantId && record.productId === productId);
 
   return <div className="catalog-module">
-    <div className="catalog-module-heading"><div><span className="admin-eyebrow">CATÁLOGO DE {branchId === "sucursal-a" ? "SUCURSAL A" : "SUCURSAL B"}</span><h1>Productos</h1><p>Administra la información, los precios y la disponibilidad de este catálogo.</p></div><button type="button" className="catalog-button catalog-button-primary" onClick={beginCreate}><CirclePlus size={16} /> Nuevo producto</button></div>
+    <div className="catalog-module-heading"><div><span className="admin-eyebrow">CATÁLOGO DE {tenantId === "sucursal-a" ? "SUCURSAL A" : "SUCURSAL B"}</span><h1>Productos</h1><p>Administra la información, los precios y la disponibilidad de este catálogo.</p></div><button type="button" className="catalog-button catalog-button-primary" onClick={beginCreate}><CirclePlus size={16} /> Nuevo producto</button></div>
     <div className="catalog-summary-cards"><article><span>Productos registrados</span><strong>{products.length}</strong><small>En esta sucursal</small></article><article><span>Productos activos</span><strong>{activeCount}</strong><small>Visibles para venta</small></article><article><span>Categorías</span><strong>{categories.length}</strong><small>Disponibles aquí</small></article></div>
     <section className="catalog-table-card"><div className="catalog-filters"><label className="catalog-search"><Search size={16} /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por nombre o SKU" aria-label="Buscar productos" /></label><label className="catalog-select-filter"><span className="sr-only">Categoría</span><select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }} aria-label="Filtrar por categoría"><option value="all">Todas las categorías</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="catalog-select-filter"><span className="sr-only">Estado</span><select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as "all" | AdminProductStatus); setPage(1); }} aria-label="Filtrar productos por estado"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label></div>
       <div className="catalog-table-scroll"><table className="catalog-table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Unidad</th><th>Existencia disponible</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead><tbody>{visibleProducts.map((product) => {
         const record = inventoryFor(product.id);
         const available = Math.max(0, (record?.onHand ?? 0) - (record?.reserved ?? 0));
-        return <tr key={product.id}><td><div className="catalog-product-cell"><span className="catalog-product-image" style={{ backgroundImage: `url("${product.image}")` }} /><span><strong>{product.name}</strong><small>SKU {product.sku}</small></span></div></td><td>{categoryName(product.categoryId)}</td><td className="catalog-price">{formatPrice(product.price)}</td><td>{saleUnitLabels[product.unit]}</td><td>{available.toLocaleString("es-MX")} {product.unit}</td><td><span className={`catalog-status-pill ${product.status}`}>{adminProductStatusLabels[product.status]}</span></td><td><div className="catalog-row-actions"><button type="button" onClick={() => beginEdit(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="is-danger" type="button" onClick={() => setDeleteTarget(product)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button></div></td></tr>;
+        return <tr key={product.id}><td><div className="catalog-product-cell"><span className="catalog-product-image" style={{ backgroundImage: `url("${product.image}")` }} /><span><strong>{product.name}</strong><small>SKU {product.sku}</small></span></div></td><td>{categoryName(product.categoryId)}</td><td className="catalog-price">{formatPrice(product.price)}</td><td>{saleUnitLabels[product.saleUnit]}</td><td>{available.toLocaleString("es-MX")} {product.unit}</td><td><span className={`catalog-status-pill ${product.status}`}>{adminProductStatusLabels[product.status]}</span></td><td><div className="catalog-row-actions"><button type="button" onClick={() => beginEdit(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="is-danger" type="button" onClick={() => setDeleteTarget(product)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button></div></td></tr>;
       })}{visibleProducts.length === 0 && <tr><td colSpan={7}><div className="catalog-empty"><Package size={22} /><strong>No hay productos para mostrar</strong><span>Ajusta los filtros o agrega un producto a esta sucursal.</span></div></td></tr>}</tbody></table></div>
       <div className="catalog-table-footer"><span>{filteredProducts.length} productos encontrados</span><div className="catalog-pagination"><span>Página {page} de {pageCount}</span><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} aria-label="Página anterior"><ChevronLeft size={16} /></button><button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)} aria-label="Página siguiente"><ChevronRight size={16} /></button></div></div>
     </section>

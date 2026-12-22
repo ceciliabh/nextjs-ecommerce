@@ -1,4 +1,4 @@
-import type { BranchId } from "@/src/lib/products";
+import type { TenantId } from "@/src/lib/products";
 
 export interface CheckoutConfig {
   delivery: { available: boolean; cost: number; estimate: string; areaNote: string };
@@ -6,7 +6,7 @@ export interface CheckoutConfig {
 }
 
 // Información ficticia para la interfaz. No corresponde a cuentas bancarias reales.
-export const checkoutConfig: Record<BranchId, CheckoutConfig> = {
+export const checkoutConfig: Record<TenantId, CheckoutConfig> = {
   "sucursal-a": {
     delivery: { available: true, cost: 35, estimate: "2 a 3 horas", areaNote: "Cobertura de ejemplo en un radio de 5 km." },
     bankTransfer: { bank: "Banco Ejemplo", beneficiary: "La Huerta Sucursal A", clabe: "000 000 000000000000", account: "0000000000" },
@@ -49,8 +49,8 @@ export interface CheckoutOrderLine extends PriceLine {
 }
 
 export interface CheckoutOrderDraft {
-  branchId: BranchId;
-  branchName: string;
+  tenantId: TenantId;
+  tenantName: string;
   customerName?: string;
   customerEmail?: string;
   customerId?: string;

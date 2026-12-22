@@ -1,4 +1,5 @@
-import type { BranchId, Product, StoreCategory } from "@/src/lib/products";
+import type { TenantId, Product, StoreCategory } from "@/src/lib/products";
+import { resolveDemoTenant } from "@/src/features/tenants/resolve";
 
 export type PromotionType =
   | "percentage"
@@ -13,7 +14,7 @@ export type PromotionStatus = "draft" | "scheduled" | "active" | "paused" | "fin
 
 export interface Promotion {
   id: string;
-  branchId: BranchId;
+  tenantId: TenantId;
   name: string;
   description: string;
   image: string;
@@ -68,7 +69,7 @@ export function createMockPromotions(): Promotion[] {
   return [
     {
       id: "promo-a-mango",
-      branchId: "sucursal-a",
+      tenantId: "sucursal-a",
       name: "Mango de temporada",
       description: "Aprovecha el mango ataúlfo seleccionado de esta semana.",
       image: "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=900&q=80",
@@ -87,7 +88,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-a-aguacate",
-      branchId: "sucursal-a",
+      tenantId: "sucursal-a",
       name: "Aguacate a buen precio",
       description: "Precio especial en aguacate Hass de la sucursal.",
       image: "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=900&q=80",
@@ -106,7 +107,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-a-muslo",
-      branchId: "sucursal-a",
+      tenantId: "sucursal-a",
       name: "Pierna y muslo en oferta",
       description: "Ahorra en este corte fresco de la pollería.",
       image: "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=900&q=80",
@@ -125,7 +126,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-a-fresa-2x1",
-      branchId: "sucursal-a",
+      tenantId: "sucursal-a",
       name: "Doble fresa",
       description: "Lleva dos charolas de fresa y paga una.",
       image: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=900&q=80",
@@ -145,7 +146,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-a-cupon",
-      branchId: "sucursal-a",
+      tenantId: "sucursal-a",
       name: "Cupón de bienvenida",
       description: "Un descuento de bienvenida para clientes de La Huerta.",
       image: "",
@@ -165,7 +166,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-b-naranja",
-      branchId: "sucursal-b",
+      tenantId: "sucursal-b",
       name: "Naranja para jugo",
       description: "Ahorro en naranja jugosa para tus desayunos.",
       image: "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=900&q=80",
@@ -184,7 +185,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-b-volumen",
-      branchId: "sucursal-b",
+      tenantId: "sucursal-b",
       name: "Lleva más zanahoria",
       description: "Ahorra al comprar tres kilos o más de zanahoria.",
       image: "https://images.unsplash.com/photo-1445282768818-728615cc910a?auto=format&fit=crop&w=900&q=80",
@@ -204,7 +205,7 @@ export function createMockPromotions(): Promotion[] {
     },
     {
       id: "promo-b-canasta",
-      branchId: "sucursal-b",
+      tenantId: "sucursal-b",
       name: "Combo para la semana",
       description: "Una combinación de productos esenciales para la despensa.",
       image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
@@ -225,13 +226,25 @@ export function createMockPromotions(): Promotion[] {
   ];
 }
 
+function migrateStoredPromotion(value: unknown): Promotion | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const legacyTenantKey = typeof record.tenantId === "string" ? record.tenantId : typeof record.branchId === "string" ? record.branchId : "";
+  const tenant = resolveDemoTenant(legacyTenantKey);
+  if (!tenant || typeof record.id !== "string" || typeof record.name !== "string") return undefined;
+  const { branchId: _legacyBranchId, ...fields } = record;
+  return { ...fields, tenantId: tenant.id } as unknown as Promotion;
+}
+
 export function loadPromotions(): Promotion[] {
   if (typeof window === "undefined") return createMockPromotions();
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (!stored) return createMockPromotions();
     const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed as Promotion[] : createMockPromotions();
+    if (!Array.isArray(parsed)) return createMockPromotions();
+    const migrated = parsed.map(migrateStoredPromotion).filter((item): item is Promotion => item !== undefined);
+    return migrated.length ? migrated : createMockPromotions();
   } catch {
     return createMockPromotions();
   }
@@ -257,9 +270,9 @@ export function getPromotionStatus(promotion: Promotion, now = new Date()): Prom
   return "active";
 }
 
-export function getLivePromotions(promotions: Promotion[], branchId: BranchId, now = new Date()) {
+export function getLivePromotions(promotions: Promotion[], tenantId: TenantId, now = new Date()) {
   return promotions.filter((promotion) =>
-    promotion.branchId === branchId &&
+    promotion.tenantId === tenantId &&
     getPromotionStatus(promotion, now) === "active" &&
     (promotion.usageLimit === null || promotion.uses < promotion.usageLimit)
   );
@@ -277,7 +290,7 @@ export function getPromotionParticipants(promotion: Promotion, products: Product
 
 export function getProductPromotionDisplay(product: Product, promotions: Promotion[], now = new Date()): ProductPromotionDisplay | null {
   const originalPrice = product.price;
-  const applicable = getLivePromotions(promotions, product.branchId, now).filter((promotion) =>
+  const applicable = getLivePromotions(promotions, product.tenantId, now).filter((promotion) =>
     promotion.productIds.includes(product.id) || promotion.categoryIds.includes(product.category)
   );
   if (!applicable.length) return null;
@@ -352,16 +365,16 @@ export function calculatePromotionalUnitPrice(
   now = new Date(),
 ) {
   const basePrice = product.price;
-  const branchLines = cartLines.filter((line) => line.product.branchId === product.branchId);
-  const cartSubtotal = branchLines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
-  const available = getLivePromotions(promotions, product.branchId, now).filter((promotion) =>
+  const tenantLines = cartLines.filter((line) => line.product.tenantId === product.tenantId);
+  const cartSubtotal = tenantLines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+  const available = getLivePromotions(promotions, product.tenantId, now).filter((promotion) =>
     promotion.type !== "coupon" &&
     (promotion.productIds.includes(product.id) || promotion.categoryIds.includes(product.category)) &&
     cartSubtotal >= promotion.minimumPurchase
   );
 
   const bundleSavings = (promotion: Promotion) => {
-    const participants = promotion.productIds.map((id) => branchLines.find((line) => line.product.id === id));
+    const participants = promotion.productIds.map((id) => tenantLines.find((line) => line.product.id === id));
     if (participants.length < 2 || participants.some((line) => !line || line.quantity < 1)) return 0;
     if (participants.reduce((sum, line) => sum + (line?.quantity ?? 0), 0) < (promotion.minimumQuantity ?? participants.length)) return 0;
     const baseTotal = participants.reduce((sum, line) => sum + (line?.product.price ?? 0), 0);
@@ -381,7 +394,7 @@ export function calculatePromotionalUnitPrice(
     if (promotion.type === "special_price") return Math.min(currentPrice, promotion.value);
     if (promotion.type === "two_for_one") return currentPrice * (Math.ceil(quantity / 2) / quantity);
     if (promotion.type === "bundle") {
-      const participants = promotion.productIds.map((id) => branchLines.find((line) => line.product.id === id));
+      const participants = promotion.productIds.map((id) => tenantLines.find((line) => line.product.id === id));
       const baseTotal = participants.reduce((sum, line) => sum + (line?.product.price ?? 0), 0);
       const share = baseTotal > 0 ? bundleSavings(promotion) * (basePrice / baseTotal) : 0;
       return Math.max(0, currentPrice - share / quantity);
