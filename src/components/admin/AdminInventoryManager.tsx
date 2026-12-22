@@ -18,6 +18,10 @@ interface Props {
   onRecordMovement: (movement: StockMovement) => void;
 }
 
+function createMovementId(tenantId: TenantId, productId: string) {
+  return `movement-${tenantId}-${productId}-${Date.now()}`;
+}
+
 export default function AdminInventoryManager({ tenantId, products, inventory, movements, responsible, onRecordMovement }: Props) {
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<"all" | "available" | "low" | "out">("all");
@@ -71,7 +75,7 @@ export default function AdminInventoryManager({ tenantId, products, inventory, m
     if (after < record.reserved) { setFormError(`La existencia final no puede ser menor que las ${numberFormat(record.reserved)} unidades reservadas.`); return; }
     if (after === record.onHand) { setFormError("El ajuste no cambia la existencia actual."); return; }
     const movement: StockMovement = {
-      id: `movement-${tenantId}-${Date.now()}`,
+      id: createMovementId(tenantId, selectedProduct.id),
       tenantId,
       productId: selectedProduct.id,
       productName: selectedProduct.name,

@@ -1,22 +1,12 @@
 import { demoTenants } from "@/src/features/tenants/demo";
 import { resolveDemoTenant } from "@/src/features/tenants/resolve";
-import type { StoreCategory, Tenant, TenantId } from "@/src/features/tenants/types";
+import type { TenantId } from "@/src/features/tenants/types";
+import type { CatalogProduct } from "@/src/features/catalog/types";
 
 export type { StoreCategory, Tenant, TenantId } from "@/src/features/tenants/types";
 export const tenants = demoTenants;
 
-export interface Product {
-  id: string;
-  tenantId: TenantId;
-  name: string;
-  price: number;
-  unit: string;
-  description: string;
-  image: string;
-  category: string;
-  badge?: string;
-  previousPrice?: number;
-}
+export type Product = CatalogProduct;
 
 const photo = (id: string, width = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;

@@ -24,7 +24,7 @@ const CARTS_KEY = "lahuerta-tenant-carts-v2";
 const LEGACY_CARTS_KEY = "lahuerta-carts";
 const ACTIVE_TENANT_KEY = "lahuerta-active-tenant";
 const LEGACY_ACTIVE_TENANT_KEY = "lahuerta-branch";
-const emptyCarts = Object.fromEntries(tenants.map((tenant) => [tenant.id, []])) as TenantCarts;
+const emptyCarts = Object.fromEntries(tenants.map((tenant) => [tenant.id, []])) as unknown as TenantCarts;
 const CartContext = createContext<CartContextType | null>(null);
 
 function normalizeCartItem(item: StoredCartItem, tenantId: TenantId): CartItem | null {
@@ -72,25 +72,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             .map((item) => normalizeCartItem(item, tenant.id))
             .filter((item): item is CartItem => item !== null);
         }
+        // Client-only hydration of persisted demo carts after server markup.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setCarts(next);
       }
+      // Read browser storage after hydration to preserve identical server markup.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPromotions(loadPromotions());
       const selectedTenant = routeTenant ?? routeProductTenant ?? resolveDemoTenant(storedTenant ?? "")?.id;
+      // Restore the last public tenant selection for client navigation.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (selectedTenant) setCurrentTenant(selectedTenant);
     } catch {
+      // Fall back to the typed empty demo state when browser storage is malformed.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCarts(emptyCarts);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPromotions(createMockPromotions());
     }
+    // Mark client-only storage hydration complete.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (hydrated) localStorage.setItem(CARTS_KEY, JSON.stringify(carts));
   }, [carts, hydrated]);
-
-  useEffect(() => {
-    if (hydrated) setCarts((current) => repriceCarts(current, promotions));
-  }, [promotions, hydrated]);
 
   useEffect(() => {
     const syncPromotions = () => setPromotions(loadPromotions());
@@ -107,7 +114,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(ACTIVE_TENANT_KEY, tenantId);
   }, []);
 
-  const cart = useMemo(() => activeTenant ? carts[activeTenant] ?? [] : [], [activeTenant, carts]);
+  const repricedCarts = useMemo(() => hydrated ? repriceCarts(carts, promotions) : carts, [carts, promotions, hydrated]);
+  const cart = useMemo(() => activeTenant ? repricedCarts[activeTenant] ?? [] : [], [activeTenant, repricedCarts]);
 
   const addToCart = (requestedProduct: Product) => {
     const product = getTenantProduct(requestedProduct.tenantId, requestedProduct.id);

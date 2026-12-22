@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Check, ChevronLeft, ChevronRight, CirclePlus, Edit3, ImagePlus, Package, Search, Trash2, X } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Check, ChevronLeft, ChevronRight, CirclePlus, Edit3, Package, Search, Trash2, X } from "lucide-react";
 import type { TenantId } from "@/src/lib/products";
 import { allowsDecimalQuantity, adminProductStatusLabels, saleUnitLabels, type AdminCategory, type AdminProduct, type AdminProductStatus, type AdminSaleUnit, type InventoryRecord } from "@/src/lib/adminCatalog";
 import ConfirmationDialog from "@/src/components/admin/ConfirmationDialog";
@@ -41,10 +41,10 @@ export default function AdminProductsManager({ tenantId, products, categories, i
     });
   }, [products, search, categoryFilter, statusFilter]);
   const pageCount = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
-  const visibleProducts = filteredProducts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const currentPage = Math.min(page, pageCount);
+  const visibleProducts = filteredProducts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const activeCount = products.filter((product) => product.status === "active").length;
 
-  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
 
   const updateDraft = (field: keyof ProductDraft, value: string) => setDraft((current) => ({ ...current, [field]: value }));
   const beginCreate = () => { setEditing(null); setDraft(emptyDraft(categories[0]?.id)); setFormError(""); setEditorOpen(true); };
@@ -84,9 +84,9 @@ export default function AdminProductsManager({ tenantId, products, categories, i
       <div className="catalog-table-scroll"><table className="catalog-table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Unidad</th><th>Existencia disponible</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead><tbody>{visibleProducts.map((product) => {
         const record = inventoryFor(product.id);
         const available = Math.max(0, (record?.onHand ?? 0) - (record?.reserved ?? 0));
-        return <tr key={product.id}><td><div className="catalog-product-cell"><span className="catalog-product-image" style={{ backgroundImage: `url("${product.image}")` }} /><span><strong>{product.name}</strong><small>SKU {product.sku}</small></span></div></td><td>{categoryName(product.categoryId)}</td><td className="catalog-price">{formatPrice(product.price)}</td><td>{saleUnitLabels[product.saleUnit]}</td><td>{available.toLocaleString("es-MX")} {product.unit}</td><td><span className={`catalog-status-pill ${product.status}`}>{adminProductStatusLabels[product.status]}</span></td><td><div className="catalog-row-actions"><button type="button" onClick={() => beginEdit(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="is-danger" type="button" onClick={() => setDeleteTarget(product)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button></div></td></tr>;
+        return <tr key={product.id}><td><div className="catalog-product-cell"><span className="catalog-product-image" style={{ backgroundImage: `url("${product.image}")` }} /><span><strong>{product.name}</strong><small>SKU {product.sku}</small></span></div></td><td>{categoryName(product.categoryId)}</td><td className="catalog-price">{formatPrice(product.price)}</td><td>{saleUnitLabels[product.saleUnit]}</td><td>{available.toLocaleString("es-MX")} {product.saleUnit}</td><td><span className={`catalog-status-pill ${product.status}`}>{adminProductStatusLabels[product.status]}</span></td><td><div className="catalog-row-actions"><button type="button" onClick={() => beginEdit(product)} aria-label={`Editar ${product.name}`}><Edit3 size={15} /></button><button className="is-danger" type="button" onClick={() => setDeleteTarget(product)} aria-label={`Eliminar ${product.name}`}><Trash2 size={15} /></button></div></td></tr>;
       })}{visibleProducts.length === 0 && <tr><td colSpan={7}><div className="catalog-empty"><Package size={22} /><strong>No hay productos para mostrar</strong><span>Ajusta los filtros o agrega un producto a esta sucursal.</span></div></td></tr>}</tbody></table></div>
-      <div className="catalog-table-footer"><span>{filteredProducts.length} productos encontrados</span><div className="catalog-pagination"><span>Página {page} de {pageCount}</span><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} aria-label="Página anterior"><ChevronLeft size={16} /></button><button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)} aria-label="Página siguiente"><ChevronRight size={16} /></button></div></div>
+      <div className="catalog-table-footer"><span>{filteredProducts.length} productos encontrados</span><div className="catalog-pagination"><span>Página {currentPage} de {pageCount}</span><button type="button" disabled={currentPage <= 1} onClick={() => setPage((current) => current - 1)} aria-label="Página anterior"><ChevronLeft size={16} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((current) => current + 1)} aria-label="Página siguiente"><ChevronRight size={16} /></button></div></div>
     </section>
 
     {editorOpen && <div className="catalog-modal-backdrop" onClick={() => setEditorOpen(false)}><section className="product-editor-modal" role="dialog" aria-modal="true" aria-labelledby="product-editor-title" onClick={(event) => event.stopPropagation()}>

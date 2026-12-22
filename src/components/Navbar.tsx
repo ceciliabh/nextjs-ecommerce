@@ -14,7 +14,7 @@ interface Props {
 
 export default function Navbar({ tenant, query = "", onSearch }: Props) {
   const { cart, setActiveTenant } = useCart();
-  useEffect(() => { if (tenant) setActiveTenant(tenant.id); }, [tenant?.id, setActiveTenant]);
+  useEffect(() => { if (tenant) setActiveTenant(tenant.id); }, [tenant, setActiveTenant]);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (

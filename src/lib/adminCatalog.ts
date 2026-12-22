@@ -37,6 +37,29 @@ export interface AdminCategory {
   name: string;
 }
 
+export interface LegacyAdminProduct {
+  id: string;
+  tenantId: TenantId;
+  name: string;
+  description: string;
+  sku: string;
+  categoryId: string;
+  image: string;
+  unit: AdminSaleUnit;
+  price: number;
+  purchaseCost: number;
+  minimumSale: number;
+  increment: number;
+  status: AdminProductStatus;
+}
+
+interface LegacyAdminCatalogData {
+  categories: AdminCategory[];
+  products: LegacyAdminProduct[];
+  inventory: InventoryRecord[];
+  movements: StockMovement[];
+}
+
 export interface AdminProduct extends Product {
   sku: string;
   categoryId: string;
@@ -80,7 +103,7 @@ export interface AdminCatalogData {
   movements: StockMovement[];
 }
 
-export function createLegacyMockCatalog(dateKey: string): AdminCatalogData {
+export function createLegacyMockCatalog(dateKey: string): LegacyAdminCatalogData {
   const categories: AdminCategory[] = [
     { id: "a-frutas", tenantId: "sucursal-a", name: "Frutas" },
     { id: "a-verduras", tenantId: "sucursal-a", name: "Verduras" },
@@ -94,7 +117,7 @@ export function createLegacyMockCatalog(dateKey: string): AdminCatalogData {
     { id: "b-temporada", tenantId: "sucursal-b", name: "De temporada" },
   ];
 
-  const products: AdminProduct[] = [
+  const products: LegacyAdminProduct[] = [
     { id: "pa-mango", tenantId: "sucursal-a", name: "Mango ataúlfo", description: "Mango dulce de temporada, seleccionado cada mañana.", sku: "A-FRU-001", categoryId: "a-frutas", image: "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=500&q=80", unit: "kg", price: 39, purchaseCost: 25, minimumSale: 0.5, increment: 0.25, status: "active" },
     { id: "pa-fresa", tenantId: "sucursal-a", name: "Fresa seleccionada", description: "Fresas frescas en charola.", sku: "A-FRU-002", categoryId: "a-frutas", image: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=500&q=80", unit: "package", price: 52, purchaseCost: 34, minimumSale: 1, increment: 1, status: "active" },
     { id: "pa-aguacate", tenantId: "sucursal-a", name: "Aguacate Hass", description: "Aguacate en su punto para tu mesa.", sku: "A-VER-003", categoryId: "a-verduras", image: "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80", unit: "kg", price: 64, purchaseCost: 46, minimumSale: 0.5, increment: 0.25, status: "active" },

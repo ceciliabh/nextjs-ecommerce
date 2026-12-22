@@ -7,6 +7,8 @@ import { createMockPromotions, loadPromotions, type Promotion } from "@/src/lib/
 export function useTenantPromotions(tenantId: TenantId) {
   const [promotions, setPromotions] = useState<Promotion[]>(createMockPromotions);
   useEffect(() => {
+    // Load persisted client-side demo data after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPromotions(loadPromotions());
     const syncPromotions = () => setPromotions(loadPromotions());
     window.addEventListener("storage", syncPromotions);

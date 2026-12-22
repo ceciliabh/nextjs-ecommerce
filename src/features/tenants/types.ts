@@ -81,6 +81,7 @@ export interface TenantSettings {
     enabled: boolean;
     displayName: string;
     publicInstructions?: string;
+    publicDetails?: Record<string, string>;
   }>;
   deliveryMethods: Array<{
     id: string;

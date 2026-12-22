@@ -1,20 +1,36 @@
 import type { TenantId } from "@/src/lib/products";
+import { demoTenantSettings } from "@/src/features/tenants/demo";
 
 export interface CheckoutConfig {
   delivery: { available: boolean; cost: number; estimate: string; areaNote: string };
   bankTransfer: { bank: string; beneficiary: string; clabe: string; account: string };
 }
 
-// Información ficticia para la interfaz. No corresponde a cuentas bancarias reales.
+// Mock checkout configuration is projected from each tenant's settings fixture.
+function checkoutConfigFor(tenantId: TenantId, areaNote: string): CheckoutConfig {
+  const settings = demoTenantSettings[tenantId];
+  const delivery = settings.deliveryMethods.find((method) => method.enabled && method.type === "delivery");
+  const transfer = settings.paymentMethods.find((method) => method.enabled && method.type === "bank_transfer");
+  const details = transfer?.publicDetails ?? {};
+  return {
+    delivery: {
+      available: Boolean(delivery),
+      cost: (delivery?.feeMinor ?? 0) / 100,
+      estimate: delivery?.estimateLabel ?? "Por confirmar",
+      areaNote,
+    },
+    bankTransfer: {
+      bank: details.bank ?? "Banco Ejemplo",
+      beneficiary: details.beneficiary ?? settings.storefront.displayName,
+      clabe: details.clabe ?? "",
+      account: details.account ?? "",
+    },
+  };
+}
+
 export const checkoutConfig: Record<TenantId, CheckoutConfig> = {
-  "sucursal-a": {
-    delivery: { available: true, cost: 35, estimate: "2 a 3 horas", areaNote: "Cobertura de ejemplo en un radio de 5 km." },
-    bankTransfer: { bank: "Banco Ejemplo", beneficiary: "La Huerta Sucursal A", clabe: "000 000 000000000000", account: "0000000000" },
-  },
-  "sucursal-b": {
-    delivery: { available: true, cost: 29, estimate: "60 a 90 minutos", areaNote: "Cobertura de ejemplo en un radio de 7 km." },
-    bankTransfer: { bank: "Banco Ejemplo", beneficiary: "La Huerta Sucursal B", clabe: "000 000 000000000001", account: "0000000001" },
-  },
+  "sucursal-a": checkoutConfigFor("sucursal-a", "Cobertura de ejemplo en un radio de 5 km."),
+  "sucursal-b": checkoutConfigFor("sucursal-b", "Cobertura de ejemplo en un radio de 7 km."),
 };
 
 export interface PriceLine { price: number; previousPrice?: number; quantity: number }

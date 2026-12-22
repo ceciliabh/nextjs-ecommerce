@@ -43,8 +43,14 @@ export default function AdminDashboard({ fixedTenant }: { fixedTenant?: Tenant }
   useEffect(() => {
     const currentDate = getLocalDateKey();
     const currentMockOrders = createMockOrders(currentDate);
+    // Refresh date-bound mock records after client hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToday(currentDate);
+    // Refresh date-bound mock records after client hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrders([...currentMockOrders["sucursal-a"], ...currentMockOrders["sucursal-b"]]);
+    // Promotions can have browser-local demo edits.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPromotionState(loadPromotions());
   }, []);
 

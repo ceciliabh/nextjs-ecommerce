@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Banknote, Check, CheckCircle2, Clock3, CreditCard, FileText, MapPin, PackageCheck, Phone, Scale, Truck, UserRound, X } from "lucide-react";
 import type { AdminOrder, AdminOrderItem, AdminOrderStatus } from "@/src/lib/adminOrders";
-import { getOrderAmounts, statusLabels, workflowStatuses } from "@/src/lib/adminOrders";
+import { statusLabels, workflowStatuses } from "@/src/lib/adminOrders";
 
 const money = (amount: number) => `$${amount.toFixed(2)}`;
 const formatTime = (value: string) => new Date(value).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -26,7 +26,6 @@ export default function OrderDetailsDrawer({ order, onClose, onUpdateWeight, onC
   const [resolutionKind, setResolutionKind] = useState<"rejected" | "cancelled" | null>(null);
   const [resolutionReason, setResolutionReason] = useState("");
   const [resolutionError, setResolutionError] = useState("");
-  const amounts = getOrderAmounts(order);
   const statusIndex = workflowStatuses.indexOf(order.status);
   const nextStatus = statusIndex >= 0 ? workflowStatuses[statusIndex + 1] : undefined;
   const isTerminal = order.status === "delivered" || order.status === "rejected" || order.status === "cancelled";

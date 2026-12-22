@@ -232,7 +232,8 @@ function migrateStoredPromotion(value: unknown): Promotion | undefined {
   const legacyTenantKey = typeof record.tenantId === "string" ? record.tenantId : typeof record.branchId === "string" ? record.branchId : "";
   const tenant = resolveDemoTenant(legacyTenantKey);
   if (!tenant || typeof record.id !== "string" || typeof record.name !== "string") return undefined;
-  const { branchId: _legacyBranchId, ...fields } = record;
+  const fields = { ...record };
+  delete fields.branchId;
   return { ...fields, tenantId: tenant.id } as unknown as Promotion;
 }
 
@@ -243,6 +244,7 @@ export function loadPromotions(): Promotion[] {
     if (!stored) return createMockPromotions();
     const parsed: unknown = JSON.parse(stored);
     if (!Array.isArray(parsed)) return createMockPromotions();
+    if (parsed.length === 0) return [];
     const migrated = parsed.map(migrateStoredPromotion).filter((item): item is Promotion => item !== undefined);
     return migrated.length ? migrated : createMockPromotions();
   } catch {

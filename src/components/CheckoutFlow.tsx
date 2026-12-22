@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Banknote, Check, CheckCircle2, Clock3, CreditCard, FileText, Home, Leaf, MapPin, ShieldCheck, Truck } from "lucide-react";
 import Navbar from "@/src/components/Navbar";
 import { useCart, type CartItem } from "@/src/context/CartContext";
-import type { Tenant, TenantId } from "@/src/lib/products";
+import type { Tenant } from "@/src/lib/products";
 import { calculateCartTotals, checkoutConfig, createMockOrder, type CheckoutAddress, type CheckoutPaymentMethod, type MockOrder } from "@/src/lib/checkout";
 import { checkoutOrderToCustomerOrder, loadCustomerData, loadCustomerSession, saveCustomerData, type CustomerAddress, type CustomerData } from "@/src/lib/customers";
 

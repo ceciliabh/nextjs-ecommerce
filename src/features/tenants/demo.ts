@@ -38,7 +38,7 @@ export const demoTenantSettings: Record<Tenant["id"], TenantSettings> = {
     tenantId: "sucursal-a", locale: "es-MX", currency: "MXN", timeZone: "America/Mexico_City",
     storefront: { enabled: true, displayName: "La Huerta · Sucursal A", description: "Fresco, rico y de aquí." },
     paymentMethods: [
-      { id: "a-transfer", type: "bank_transfer", enabled: true, displayName: "Transferencia bancaria" },
+      { id: "a-transfer", type: "bank_transfer", enabled: true, displayName: "Transferencia bancaria", publicDetails: { bank: "Banco Ejemplo", beneficiary: "La Huerta Sucursal A", clabe: "000 000 000000000000", account: "0000000000" } },
       { id: "a-cash", type: "cash", enabled: true, displayName: "Efectivo al recibir" },
     ], deliveryMethods: [{ id: "a-delivery", type: "delivery", enabled: true, feeMinor: 3500, estimateLabel: "2 a 3 horas" }],
   },
@@ -46,7 +46,7 @@ export const demoTenantSettings: Record<Tenant["id"], TenantSettings> = {
     tenantId: "sucursal-b", locale: "es-MX", currency: "MXN", timeZone: "America/Mexico_City",
     storefront: { enabled: true, displayName: "La Huerta · Sucursal B", description: "Fresco, rico y de aquí." },
     paymentMethods: [
-      { id: "b-transfer", type: "bank_transfer", enabled: true, displayName: "Transferencia bancaria" },
+      { id: "b-transfer", type: "bank_transfer", enabled: true, displayName: "Transferencia bancaria", publicDetails: { bank: "Banco Ejemplo", beneficiary: "La Huerta Sucursal B", clabe: "000 000 000000000001", account: "0000000001" } },
       { id: "b-cash", type: "cash", enabled: true, displayName: "Efectivo al recibir" },
     ], deliveryMethods: [{ id: "b-delivery", type: "delivery", enabled: true, feeMinor: 2900, estimateLabel: "60 a 90 minutos" }],
   },
