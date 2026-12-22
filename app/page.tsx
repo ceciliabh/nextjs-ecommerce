@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Clock3, Leaf, MapPin, ShieldCheck } from "lucide-react";
-import { branches } from "@/src/lib/products";
+import { tenants } from "@/src/lib/products";
 
 export default function Home() {
   return (
@@ -17,7 +17,7 @@ export default function Home() {
         <div className="welcome-copy">
           <span className="eyebrow"><span className="eyebrow-dot" /> Del mercado a tu mesa</span>
           <h1>Lo bueno de cada día, <em>empieza fresco.</em></h1>
-          <p>Elige tu sucursal y descubre frutas, verduras y productos seleccionados para tu mesa.</p>
+          <p>Elige una tienda independiente y descubre frutas, verduras y productos seleccionados para tu mesa.</p>
           <div className="welcome-trust">
             <span><Leaf size={16} /> Frescura de temporada</span>
             <span><ShieldCheck size={16} /> Selección con cuidado</span>
@@ -30,11 +30,11 @@ export default function Home() {
 
       <section className="branch-section page-wrap" aria-labelledby="branch-title">
         <div className="section-heading branch-heading">
-          <div><span className="eyebrow">Encuentra tu tienda</span><h2 id="branch-title">¿A cuál sucursal vamos?</h2></div>
+          <div><span className="eyebrow">Encuentra tu tienda</span><h2 id="branch-title">¿A cuál tienda vamos?</h2></div>
           <p>El catálogo y la disponibilidad cambian según la sucursal.</p>
         </div>
         <div className="branch-grid">
-          {branches.map((branch, index) => (
+          {tenants.map((branch, index) => (
             <article className="branch-card" key={branch.id}>
               <div className="branch-card-photo" style={{ backgroundImage: `linear-gradient(180deg, transparent 38%, rgba(23, 49, 34, .58)), url("${branch.image}")` }}>
                 <span className="branch-number">0{index + 1}</span>
@@ -44,7 +44,7 @@ export default function Home() {
                 <div><span className="branch-kicker">{branch.shortName}</span><h3>{branch.tagline}</h3></div>
                 <p>{branch.description}</p>
                 <div className="branch-meta"><MapPin size={15} /><span>{branch.address}</span><Clock3 size={15} /><span>{branch.hours}</span></div>
-                <Link href={`/tienda/${branch.id}`} className="button button-primary branch-enter">Entrar a la tienda <ArrowRight size={17} /></Link>
+                <Link href={`/tienda/${branch.slug}`} className="button button-primary branch-enter">Entrar a la tienda <ArrowRight size={17} /></Link>
               </div>
             </article>
           ))}

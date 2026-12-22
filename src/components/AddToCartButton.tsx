@@ -11,11 +11,11 @@ interface Props {
 }
 
 export default function AddToCartButton({ product, compact = false }: Props) {
-  const { carts, addToCart, decreaseQuantity, removeFromCart, setActiveBranch } = useCart();
-  const quantity = carts[product.branchId]?.find((item) => item.id === product.id)?.quantity ?? 0;
+  const { carts, addToCart, decreaseQuantity, removeFromCart, setActiveTenant } = useCart();
+  const quantity = carts[product.tenantId]?.find((item) => item.id === product.id)?.quantity ?? 0;
 
   const add = () => {
-    setActiveBranch(product.branchId);
+    setActiveTenant(product.tenantId);
     addToCart(product);
   };
 
@@ -34,10 +34,10 @@ export default function AddToCartButton({ product, compact = false }: Props) {
         quantity={quantity}
         decreaseLabel={"Quitar una unidad de " + product.name}
         increaseLabel={"Agregar una unidad de " + product.name}
-        onDecrease={() => decreaseQuantity(product.id, product.branchId)}
+        onDecrease={() => decreaseQuantity(product.id, product.tenantId)}
         onIncrease={add}
       />
-      <button className="remove-item" type="button" onClick={() => removeFromCart(product.id, product.branchId)} aria-label={"Eliminar " + product.name + " del carrito"} title="Eliminar del carrito">
+      <button className="remove-item" type="button" onClick={() => removeFromCart(product.id, product.tenantId)} aria-label={"Eliminar " + product.name + " del carrito"} title="Eliminar del carrito">
         <Trash2 size={17} />
       </button>
     </div>
